@@ -1,9 +1,12 @@
-import { Body, Controller, Get, Header, Patch, Path, Post, Response, Route, Tags } from "@tsoa/runtime";
+import { Body, Controller, Get, Header, Patch, Path, Post, Request, Response, Route, Tags } from "@tsoa/runtime";
+import type { Request as ExpressRequest } from "express";
+import { requireHandControl } from "../handControl";
 import { shipPath, spaceTradersRequest } from "../spacetraders/client";
 import {
   CargoResponse,
   CooldownResponse,
   DockShipResponse,
+  HandControlErrorBody,
   ExtractRequestBody,
   ExtractResponse,
   ExtractWithSurveyResponse,
@@ -30,69 +33,97 @@ import {
 @Tags("ships")
 export class ShipsController extends Controller {
   /** Move a ship from docked to orbit at its current waypoint. */
+  @Response<HandControlErrorBody>(409, "The ship is on autopilot: take manual control first.")
+  @Response<HandControlErrorBody>(503, "The autopilot state could not be confirmed; the ship was not acted on.")
   @Post("{shipSymbol}/orbit")
   public async orbit(
     @Path() shipSymbol: string,
+    @Request() req: ExpressRequest,
     @Header("Authorization") authorization: string
   ): Promise<OrbitShipResponse> {
+    await requireHandControl(req, shipSymbol);
     return spaceTradersRequest("POST", shipPath(shipSymbol, "orbit"), authorization);
   }
 
   /** Dock a ship at its current waypoint. */
+  @Response<HandControlErrorBody>(409, "The ship is on autopilot: take manual control first.")
+  @Response<HandControlErrorBody>(503, "The autopilot state could not be confirmed; the ship was not acted on.")
   @Post("{shipSymbol}/dock")
   public async dock(
     @Path() shipSymbol: string,
+    @Request() req: ExpressRequest,
     @Header("Authorization") authorization: string
   ): Promise<DockShipResponse> {
+    await requireHandControl(req, shipSymbol);
     return spaceTradersRequest("POST", shipPath(shipSymbol, "dock"), authorization);
   }
 
   /** Navigate a ship (must be in orbit) to a waypoint in the same system. */
+  @Response<HandControlErrorBody>(409, "The ship is on autopilot: take manual control first.")
+  @Response<HandControlErrorBody>(503, "The autopilot state could not be confirmed; the ship was not acted on.")
   @Post("{shipSymbol}/navigate")
   public async navigate(
     @Path() shipSymbol: string,
+    @Request() req: ExpressRequest,
     @Header("Authorization") authorization: string,
     @Body() body: NavigateRequestBody,
   ): Promise<NavigateShipResponse> {
+    await requireHandControl(req, shipSymbol);
     return spaceTradersRequest("POST", shipPath(shipSymbol, "navigate"), authorization, body);
   }
 
   /** Extract resources at the ship's current waypoint. Optionally targets a prior survey. */
+  @Response<HandControlErrorBody>(409, "The ship is on autopilot: take manual control first.")
+  @Response<HandControlErrorBody>(503, "The autopilot state could not be confirmed; the ship was not acted on.")
   @Post("{shipSymbol}/extract")
   public async extract(
     @Path() shipSymbol: string,
+    @Request() req: ExpressRequest,
     @Header("Authorization") authorization: string,
     @Body() body?: ExtractRequestBody,
   ): Promise<ExtractResponse> {
+    await requireHandControl(req, shipSymbol);
     return spaceTradersRequest("POST", shipPath(shipSymbol, "extract"), authorization, body);
   }
 
   /** Extract resources using a previously created survey. */
+  @Response<HandControlErrorBody>(409, "The ship is on autopilot: take manual control first.")
+  @Response<HandControlErrorBody>(503, "The autopilot state could not be confirmed; the ship was not acted on.")
   @Post("{shipSymbol}/extract/survey")
   public async extractWithSurvey(
     @Path() shipSymbol: string,
+    @Request() req: ExpressRequest,
     @Header("Authorization") authorization: string,
     @Body() body: Survey,
   ): Promise<ExtractWithSurveyResponse> {
+    await requireHandControl(req, shipSymbol);
     return spaceTradersRequest("POST", shipPath(shipSymbol, "extract/survey"), authorization, body);
   }
 
   /** Create a resource survey at the ship's current waypoint. */
+  @Response<HandControlErrorBody>(409, "The ship is on autopilot: take manual control first.")
+  @Response<HandControlErrorBody>(503, "The autopilot state could not be confirmed; the ship was not acted on.")
   @Post("{shipSymbol}/survey")
   public async survey(
     @Path() shipSymbol: string,
+    @Request() req: ExpressRequest,
     @Header("Authorization") authorization: string
   ): Promise<SurveyResponse> {
+    await requireHandControl(req, shipSymbol);
     return spaceTradersRequest("POST", shipPath(shipSymbol, "survey"), authorization);
   }
 
   /** Refuel a docked ship at a waypoint with a market that sells fuel. */
+  @Response<HandControlErrorBody>(409, "The ship is on autopilot: take manual control first.")
+  @Response<HandControlErrorBody>(503, "The autopilot state could not be confirmed; the ship was not acted on.")
   @Post("{shipSymbol}/refuel")
   public async refuel(
     @Path() shipSymbol: string,
+    @Request() req: ExpressRequest,
     @Header("Authorization") authorization: string,
     @Body() body?: RefuelRequestBody,
   ): Promise<RefuelShipResponse> {
+    await requireHandControl(req, shipSymbol);
     return spaceTradersRequest("POST", shipPath(shipSymbol, "refuel"), authorization, body);
   }
 
@@ -116,22 +147,31 @@ export class ShipsController extends Controller {
   }
 
   /** Set the ship's flight mode (CRUISE, BURN, DRIFT, STEALTH), used on subsequent navigation. */
+  @Response<HandControlErrorBody>(409, "The ship is on autopilot: take manual control first.")
+  @Response<HandControlErrorBody>(503, "The autopilot state could not be confirmed; the ship was not acted on.")
   @Patch("{shipSymbol}/nav")
   public async patchNav(
     @Path() shipSymbol: string,
+    @Request() req: ExpressRequest,
     @Header("Authorization") authorization: string,
     @Body() body: PatchNavRequestBody,
   ): Promise<PatchNavResponse> {
+    await requireHandControl(req, shipSymbol);
     return spaceTradersRequest("PATCH", shipPath(shipSymbol, "nav"), authorization, body);
   }
 
   /** Transfer cargo from this ship to another ship at the same waypoint. */
+  @Response<HandControlErrorBody>(409, "The ship is on autopilot: take manual control first.")
+  @Response<HandControlErrorBody>(503, "The autopilot state could not be confirmed; the ship was not acted on.")
   @Post("{shipSymbol}/transfer")
   public async transferCargo(
     @Path() shipSymbol: string,
+    @Request() req: ExpressRequest,
     @Header("Authorization") authorization: string,
     @Body() body: TransferCargoRequestBody,
   ): Promise<TransferCargoResponse> {
+    await requireHandControl(req, shipSymbol);
+    await requireHandControl(req, body.shipSymbol);
     return spaceTradersRequest("POST", shipPath(shipSymbol, "transfer"), authorization, body);
   }
 }

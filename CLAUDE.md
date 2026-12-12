@@ -26,11 +26,12 @@ it, never import from it outside `server.ts`.
 |---|---|---|
 | `src/server.ts` | App construction (`secured()`), middleware order, the guard on the generated router's mount, the error contract, process bootstrap and shutdown | `config`, `auth`, `generated/routes`, `spacetraders/errors`, the introspection package |
 | `src/config.ts` | Env parsing and validation (the introspection vars are read by the package's `loadIntrospectionConfig()`) | nothing |
+| `src/handControl.ts` | The autopilot gate: `requireHandControl(req, ship)`, the verdict read from automation-service (`fetchVerdict`), the 409/503 refusal | `config`, the package's `kindOf` |
 | `src/auth.ts` | `SCOPE_FLEET_CONTROL` and `fleetRequirement`, the per-method policy. No verification | the package's types only |
 | `src/spacetraders/client.ts` | The single outbound path to st-gateway: path encoding, `Bearer` construction, priority, timeout, and the relay of the gateway's status, message and pacing headers | `config`, `./errors` |
 | `src/spacetraders/errors.ts` | `UpstreamError` and `FORWARDED_HEADERS` — the pacing headers relayed from st-gateway, in the same order and casing it sends them | nothing |
 | `src/spacetraders/types.ts` | Request-body shapes tsoa validates against (closed), and the open per-route response shapes that only feed the spec | nothing |
-| `src/controllers/*.controller.ts` | Route declarations. One `spaceTradersRequest` call each | `spacetraders/client`, `spacetraders/types`, (contracts only) `config` |
+| `src/controllers/*.controller.ts` | Route declarations. `requireHandControl` first on every route that acts on one ship, then one `spaceTradersRequest` call | `handControl`, `spacetraders/client`, `spacetraders/types`, (contracts only) `config` |
 | `src/testSupport/*` | Opaque test tokens and the center's answers for them, an in-process introspector, real HTTP stubs (`stubServers.ts`), `createTestApp` | `auth`, `server` |
 
 ### Dependency rules
@@ -81,6 +82,8 @@ Each of these is a rule you can catch a violation of by reading a diff:
    stay in step with what the router accepts, or a browser refuses a preflight
    for a method the server would have served.
 
+9. **Every route that acts on one ship calls `requireHandControl(req, ship)` first**, after tsoa validation and before any st-gateway call (meta#191); a transfer asks for both ships. The refusal makes no SpaceTraders request. The failure split is fixed: refused connection or 404 allows, timeout/5xx/bad body is 503. meta#196's fit parts must call it.
+
 ## Critical sequences
 
 **Middleware order in `createApp`** — changing it changes behaviour:
@@ -127,8 +130,10 @@ Things outside this repo depend on. Changing any of them is a coordinated change
 | `/health`, `/api/fleet/health` | compose healthcheck, ALB/CloudFront | Both must stay; production only routes the prefixed one |
 | `Authorization` forwarded verbatim to st-gateway | st-gateway's priority derivation | A human session lands in the interactive lane; automation-service's M2M token in background |
 | `fleet:control` scope string | Clerk JWT templates | Defined once in `src/auth.ts` as `SCOPE_FLEET_CONTROL` |
-| `{ error: { message } }` body | command-interface error rendering | Uniform since the error-contract change; 400s add `error.fields` |
+| `{ error: { message } }` body (optional `code` on the gate's refusals) | command-interface error rendering | Uniform since the error-contract change; 400s add `error.fields` |
 | `POST {AGENT_SERVICE_URL}/contracts/{id}/deliveries` with `{ shipSymbol, tradeSymbol, units }` and the caller's `Authorization` | agent-service | Outbound contract this service must keep sending; agent-service requires `fleet:control` on it from meta#80 step 6 |
+| `GET {AUTOMATION_SERVICE_URL}/autopilot/ships/{ship}/hand-control` → `{ allowed, reason }` | automation-service | Outbound; the gate's only source (meta#191). Default URL matches production host networking, so no infra env |
+| `409 ship_on_autopilot` / `503 autopilot_state_unavailable` on gated routes | command-interface | `{ error: { code, message } }`; the first carries automation-service's reason |
 | `AUTH_INTROSPECTION_URL` / `AUTH_INTROSPECTION_SECRET` | infrastructure `fleet-service/main.tf` | Apply the stack before deploying an image that needs them |
 | `ghcr.io/v-m-pioneer-trading/fleet-service` | SSM bootstrap document `fleet-service-bootstrap-i-011b6b82a9072a385` | Image name is wired into the deploy |
 
@@ -182,7 +187,7 @@ Things outside this repo depend on. Changing any of them is a coordinated change
   the case rather than being skipped, so a copy that falls behind says so
   instead of quietly checking less. `resolveJsonModule` puts the fixture in
   `dist/` beside the compiled tests; nothing at runtime imports it.
-- Suite is currently 9 files / 115 tests and has no known flakes; it was run 5×
+- Suite is currently 10 files / 173 tests and has no known flakes; it was run 5×
   clean at the last change. If you see an intermittent failure, suspect an
   unrestored `fetch` mock first.
 - No test reaches beyond localhost. If a new test would, mock `fetch` or use a

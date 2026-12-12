@@ -18,6 +18,7 @@ import type { CenterAnswer, Introspector } from "@v-m-pioneer-trading/clerk-clie
 export const TEST_ACTOR = "user_2TestOperator";
 
 export const CONTROL_TOKEN = "test-token-fleet-control";
+export const MACHINE_TOKEN = "test-token-machine";
 export const SESSION_TOKEN = "test-token-session-no-scope";
 export const INACTIVE_TOKEN = "test-token-inactive";
 export const WRONG_SCOPE_TOKEN = "test-token-wrong-scope";
@@ -32,6 +33,9 @@ const NEIGHBOURING_SCOPE = "fleet:read";
 export const answerFor = (token: string): CenterAnswer => {
   if (token === CONTROL_TOKEN) {
     return { state: "active", identity: { sub: TEST_ACTOR, kind: "operator", scopes: [FLEET_CONTROL] } };
+  }
+  if (token === MACHINE_TOKEN) {
+    return { state: "active", identity: { sub: "automation-service", kind: "machine", scopes: [FLEET_CONTROL] } };
   }
   if (token === WRONG_SCOPE_TOKEN) {
     return { state: "active", identity: { sub: TEST_ACTOR, kind: "operator", scopes: [NEIGHBOURING_SCOPE] } };
@@ -57,3 +61,6 @@ export const inactiveBearer = (): string => `Bearer ${INACTIVE_TOKEN}`;
 
 /** An operator holding a scope other than `fleet:control`. */
 export const bearerWithWrongScope = (): string => `Bearer ${WRONG_SCOPE_TOKEN}`;
+
+/** The autopilot's own token: a machine holding `fleet:control`. */
+export const machineBearer = (): string => `Bearer ${MACHINE_TOKEN}`;

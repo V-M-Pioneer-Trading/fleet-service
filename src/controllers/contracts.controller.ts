@@ -1,7 +1,9 @@
-import { Body, Controller, Header, Path, Post, Route, Tags } from "@tsoa/runtime";
+import { Body, Controller, Header, Path, Post, Request, Response, Route, Tags } from "@tsoa/runtime";
+import type { Request as ExpressRequest } from "express";
+import { requireHandControl } from "../handControl";
 import { config } from "../config";
 import { contractPath, spaceTradersRequest } from "../spacetraders/client";
-import { DeliverContractRequestBody, DeliverContractResponse } from "../spacetraders/types";
+import { DeliverContractRequestBody, DeliverContractResponse, HandControlErrorBody } from "../spacetraders/types";
 
 @Route("contracts")
 @Tags("contracts")
@@ -13,12 +15,17 @@ export class ContractsController extends Controller {
    * nothing to roll back, and losing delivery history shouldn't hide a successful gameplay
    * action.
    */
+  @Response<HandControlErrorBody>(409, "The ship is on autopilot: take manual control first.")
+  @Response<HandControlErrorBody>(503, "The autopilot state could not be confirmed; the ship was not acted on.")
   @Post("{contractId}/deliver")
   public async deliver(
+    @Request() req: ExpressRequest,
     @Path() contractId: string,
     @Header("Authorization") authorization: string | undefined,
     @Body() body: DeliverContractRequestBody,
   ): Promise<DeliverContractResponse> {
+    // Before SpaceTraders and before the delivery record: a refusal reaches neither.
+    await requireHandControl(req, body.shipSymbol);
     const result = await spaceTradersRequest<DeliverContractResponse>(
       "POST",
       contractPath(contractId, "deliver"),

@@ -10,6 +10,7 @@ services:
       # The service has no SpaceTraders base URL of its own by design.
       ST_GATEWAY_URL: http://host.docker.internal:3002
       AGENT_SERVICE_URL: http://host.docker.internal:8080/api/agent/v1
+      AUTOMATION_SERVICE_URL: http://host.docker.internal:3003/api/automation/v1
       CORS_ALLOWED_ORIGIN: http://localhost:3000
       # Required: the service refuses to start without both. auth-service is
       # the only token verifier (decision 21); run it locally and pass the
