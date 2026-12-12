@@ -17,9 +17,9 @@ Verified against 6346b94 2026-10-29.
 ## Entry points and auth
 - All routes under `/api/fleet/v1`, mounted behind `auth.guard(fleetRequirement)`. `src/server.ts:96`
 - Policy by HTTP method: GET = any verified session; every other method = scope `fleet:control`. HEAD counts as GET. `src/auth.ts:24-28`
-- `POST /ships/{shipSymbol}/orbit` :38, `/dock` :51, `/navigate` :64, `/extract` :78, `/extract/survey` :92, `/survey` :106, `/refuel` :119, `/transfer` :166; `PATCH /ships/{shipSymbol}/nav` :152 (all `src/controllers/ships.controller.ts`): `fleet:control`
+- `POST /ships/{shipSymbol}/orbit` :43, `/dock` :56, `/navigate` :69, `/extract` :83, `/extract/survey` :97, `/survey` :111, `/refuel` :124, `/transfer` :227; `PATCH /ships/{shipSymbol}/nav` :213 (all `src/controllers/ships.controller.ts`): `fleet:control`
 - `POST /contracts/{contractId}/deliver` `src/controllers/contracts.controller.ts:20`: `fleet:control`
-- `GET /ships/{shipSymbol}/cooldown` :132, `/cargo` :141 (`src/controllers/ships.controller.ts`): any verified session, no scope
+- `GET /ships/{shipSymbol}/cooldown` :193, `/cargo` :202 (`src/controllers/ships.controller.ts`): any verified session, no scope
 - `openapi.json` has `"security": []` on all ops; auth is the mount guard, not tsoa metadata. `openapi.json:191`
 - Required env, refuses to start without: `AUTH_INTROSPECTION_URL`, `AUTH_INTROSPECTION_SECRET`. `src/server.ts:158-161`, `README.md:119-121`
 
@@ -32,8 +32,8 @@ Verified against 6346b94 2026-10-29.
 ## Money paths
 - Only outbound path to the game: `spaceTradersRequest` to `${ST_GATEWAY_URL}/proxy${path}`. `src/spacetraders/client.ts:64,73`
 - No local spend guard; rate budget is st-gateway's. `src/config.ts:21-23`
-- Fuel/credit moving: navigate `src/controllers/ships.controller.ts:64`; refuel (credits, optional `fromCargo`) `src/controllers/ships.controller.ts:119`, `src/spacetraders/types.ts:29-31`; flight mode `PATCH /ships/{shipSymbol}/nav` (BURN spends extra fuel) `src/controllers/ships.controller.ts:110`
-- Cargo moving, no credits: contract deliver `src/controllers/contracts.controller.ts:20-37`; ship-to-ship `POST /ships/{shipSymbol}/transfer` `src/controllers/ships.controller.ts:166`. The payout is `fulfill`, owned by agent-service. `../agent-service/src/auth.ts:35`
+- Fuel/credit moving: navigate `src/controllers/ships.controller.ts:69`; refuel (credits, optional `fromCargo`) `src/controllers/ships.controller.ts:124`, `src/spacetraders/types.ts:29-31`; flight mode `PATCH /ships/{shipSymbol}/nav` (BURN spends extra fuel) `src/controllers/ships.controller.ts:213`
+- Cargo moving, no credits: contract deliver `src/controllers/contracts.controller.ts:20-37`; ship-to-ship `POST /ships/{shipSymbol}/transfer` `src/controllers/ships.controller.ts:227`. The payout is `fulfill`, owned by agent-service. `../agent-service/src/auth.ts:35`
 - Buy/sell are deliberately in agent-service. `README.md:22-24`
 - No SpaceTraders base URL by design. `docker-compose.yml:9-11`
 
@@ -68,7 +68,7 @@ Verified against 6346b94 2026-10-29.
 - No audit step in CI. `.github/workflows/container.yml:43-75`
 
 ## Patterns
-- New ship action: one controller method calling `spaceTradersRequest("POST", shipPath(...), authorization, body)`; never inline paths or bare fetch. `src/controllers/ships.controller.ts:34`, `CLAUDE.md` "## Extending" (:191)
+- New ship action: one controller method calling `spaceTradersRequest("POST", shipPath(...), authorization, body)`; never inline paths or bare fetch. `src/controllers/ships.controller.ts:39`, `CLAUDE.md` "## Extending" (:191)
 - Body types in `src/spacetraders/types.ts:9-46`; unknown field gives 400 (`throw-on-extras`). `tsoa.json:3`
 - `app` is `secured(express())`: an undeclared route refuses to start. `src/server.ts:49-57`
 - Errors `{error:{message}}`, 400 adds `fields`. `src/server.ts:26-28,118-151`
