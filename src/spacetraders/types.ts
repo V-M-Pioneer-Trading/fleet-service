@@ -275,3 +275,11 @@ export interface TransferCargoRequestBody {
   units: number;
   shipSymbol: string;
 }
+
+/** The refusal the autopilot gate answers on a gated route (409 or 503); `code` tells which. */
+export interface HandControlErrorBody {
+  error: {
+    code: "ship_on_autopilot" | "autopilot_state_unavailable";
+    message: string;
+  };
+}

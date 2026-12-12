@@ -132,6 +132,7 @@ value it was started with, and `docker compose up --build`.
 | `AGENT_SERVICE_URL` | `http://localhost:8080/api/agent/v1` | agent-service base URL, used to record contract deliveries |
 | `CORS_ALLOWED_ORIGIN` | `http://localhost:3000` | Frontend origin allowed to call this service |
 | `UPSTREAM_TIMEOUT_MS` | `30000` | Deadline for every outbound call. Must be a positive integer |
+| `AUTOMATION_SERVICE_URL` | `http://localhost:3003/api/automation/v1` | automation-service base URL, asked before a hand action on a ship (see "Autopilot gate"). Logged at startup |
 | `AUTH_INTROSPECTION_URL` | — | **Required.** The full introspection endpoint, used verbatim, e.g. `http://localhost:3005/auth/v1/introspect` in production |
 | `AUTH_INTROSPECTION_SECRET` | — | **Required.** Caller secret for that endpoint (SSM `auth-service-introspection-secret`). Never the vault's `AUTH_SERVICE_SHARED_SECRET` |
 
@@ -161,6 +162,23 @@ that session by the gateway itself; nothing a caller declares can change it.
 `{"status":"ok"}` with `Cache-Control: no-store`. Both exist because local
 compose hits the bare path while production CloudFront only routes paths
 matching its configured pattern.
+
+### Autopilot gate (meta#191)
+
+A ship the autopilot drives refuses hand actions. Before ships `orbit`, `dock`,
+`navigate`, `extract`, `extract/survey`, `survey`, `refuel`, `PATCH nav`,
+`transfer` (source and target ship) and contracts `deliver` (the ship in the
+body), an operator call asks automation-service
+`GET {AUTOMATION_SERVICE_URL}/autopilot/ships/{ship}/hand-control` (fixed 2 s
+timeout). automation-service owns the rule; this service only enforces it.
+A machine token (the autopilot's own calls) is never gated. Cooldown and cargo
+reads are not gated.
+
+| Answer | Result |
+|---|---|
+| `allowed: false` | **409** `{ error: { code: "ship_on_autopilot", message } }` (the message is automation-service's reason); no st-gateway call, and a refused deliver records nothing |
+| connection refused, or 404 | allowed (automation-service sends no orders); a warning at most once a minute |
+| timeout, other network error, 5xx, unreadable body | **503** `{ error: { code: "autopilot_state_unavailable", message } }`; the ship was not acted on |
 
 ### Contract delivery
 

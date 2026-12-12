@@ -22,6 +22,9 @@ export const config = {
   // (meta#1/meta#7) instead of hitting SpaceTraders directly.
   gatewayProxyUrl: process.env.ST_GATEWAY_URL ?? "http://localhost:3002",
   agentServiceUrl: process.env.AGENT_SERVICE_URL ?? "http://localhost:8080/api/agent/v1",
+  // Asked for a verdict before a hand action on a ship (meta#191). The default
+  // is production's host networking (automation-service on port 3003).
+  automationServiceUrl: process.env.AUTOMATION_SERVICE_URL ?? "http://localhost:3003/api/automation/v1",
   corsAllowedOrigin: process.env.CORS_ALLOWED_ORIGIN ?? "http://localhost:3000",
   // Deadline for every outbound call (st-gateway and agent-service). Without
   // one, a hung upstream holds the caller's request open indefinitely: node's

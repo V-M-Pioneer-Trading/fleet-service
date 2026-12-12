@@ -8,6 +8,11 @@
 
 import { createExpressAuth } from "@v-m-pioneer-trading/clerk-client";
 import { createApp } from "../server";
+import type { VerdictSource } from "../handControl";
 import { inProcessIntrospector } from "./authTokens";
 
-export const createTestApp = () => createApp(createExpressAuth(inProcessIntrospector));
+/** Every ship is hand-controllable unless a test passes its own verdict source. */
+const allowAll: VerdictSource = () => Promise.resolve({ kind: "verdict", allowed: true, reason: "" });
+
+export const createTestApp = (verdictSource: VerdictSource = allowAll) =>
+  createApp(createExpressAuth(inProcessIntrospector), verdictSource);

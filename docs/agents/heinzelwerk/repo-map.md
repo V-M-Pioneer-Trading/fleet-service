@@ -15,32 +15,32 @@ Verified against 6346b94 2026-10-29.
 - `src/testSupport/`: tokens, in-process introspector, stub servers, `createTestApp` (`:13`)
 
 ## Entry points and auth
-- All routes under `/api/fleet/v1`, mounted behind `auth.guard(fleetRequirement)`. `src/server.ts:91`
+- All routes under `/api/fleet/v1`, mounted behind `auth.guard(fleetRequirement)`. `src/server.ts:96`
 - Policy by HTTP method: GET = any verified session; every other method = scope `fleet:control`. HEAD counts as GET. `src/auth.ts:24-28`
-- `POST /ships/{shipSymbol}/orbit` :25, `/dock` :34, `/navigate` :43, `/extract` :53, `/extract/survey` :63, `/survey` :73, `/refuel` :82, `/transfer` :120; `PATCH /ships/{shipSymbol}/nav` :110 (all `src/controllers/ships.controller.ts`): `fleet:control`
-- `POST /contracts/{contractId}/deliver` `src/controllers/contracts.controller.ts:16`: `fleet:control`
-- `GET /ships/{shipSymbol}/cooldown` :92, `/cargo` :101 (`src/controllers/ships.controller.ts`): any verified session, no scope
+- `POST /ships/{shipSymbol}/orbit` :38, `/dock` :51, `/navigate` :64, `/extract` :78, `/extract/survey` :92, `/survey` :106, `/refuel` :119, `/transfer` :166; `PATCH /ships/{shipSymbol}/nav` :152 (all `src/controllers/ships.controller.ts`): `fleet:control`
+- `POST /contracts/{contractId}/deliver` `src/controllers/contracts.controller.ts:20`: `fleet:control`
+- `GET /ships/{shipSymbol}/cooldown` :132, `/cargo` :141 (`src/controllers/ships.controller.ts`): any verified session, no scope
 - `openapi.json` has `"security": []` on all ops; auth is the mount guard, not tsoa metadata. `openapi.json:191`
-- Required env, refuses to start without: `AUTH_INTROSPECTION_URL`, `AUTH_INTROSPECTION_SECRET`. `src/server.ts:148-151`, `README.md:119-121`
+- Required env, refuses to start without: `AUTH_INTROSPECTION_URL`, `AUTH_INTROSPECTION_SECRET`. `src/server.ts:158-161`, `README.md:119-121`
 
 ## Unauthenticated routes
-- `GET /health`, `GET /api/fleet/health`. `src/server.ts:83-84`
-- `GET /api/fleet/swagger`, `/api/fleet/swagger/*`. `src/server.ts:101`
-- CORS preflight (OPTIONS) answered by `cors()` before the guard. `src/server.ts:56-72`
-- Unknown paths: JSON 404 `{error:{message}}`. `src/server.ts:105-109`
+- `GET /health`, `GET /api/fleet/health`. `src/server.ts:88-89`
+- `GET /api/fleet/swagger`, `/api/fleet/swagger/*`. `src/server.ts:106`
+- CORS preflight (OPTIONS) answered by `cors()` before the guard. `src/server.ts:61-77`
+- Unknown paths: JSON 404 `{error:{message}}`. `src/server.ts:110-114`
 
 ## Money paths
 - Only outbound path to the game: `spaceTradersRequest` to `${ST_GATEWAY_URL}/proxy${path}`. `src/spacetraders/client.ts:64,73`
 - No local spend guard; rate budget is st-gateway's. `src/config.ts:21-23`
-- Fuel/credit moving: navigate `src/controllers/ships.controller.ts:43`; refuel (credits, optional `fromCargo`) `src/controllers/ships.controller.ts:82`, `src/spacetraders/types.ts:29-31`; flight mode `PATCH /ships/{shipSymbol}/nav` (BURN spends extra fuel) `src/controllers/ships.controller.ts:110`
-- Cargo moving, no credits: contract deliver `src/controllers/contracts.controller.ts:22-27`; ship-to-ship `POST /ships/{shipSymbol}/transfer` `src/controllers/ships.controller.ts:120,126`. The payout is `fulfill`, owned by agent-service. `../agent-service/src/auth.ts:35`
+- Fuel/credit moving: navigate `src/controllers/ships.controller.ts:64`; refuel (credits, optional `fromCargo`) `src/controllers/ships.controller.ts:119`, `src/spacetraders/types.ts:29-31`; flight mode `PATCH /ships/{shipSymbol}/nav` (BURN spends extra fuel) `src/controllers/ships.controller.ts:110`
+- Cargo moving, no credits: contract deliver `src/controllers/contracts.controller.ts:20-37`; ship-to-ship `POST /ships/{shipSymbol}/transfer` `src/controllers/ships.controller.ts:166`. The payout is `fulfill`, owned by agent-service. `../agent-service/src/auth.ts:35`
 - Buy/sell are deliberately in agent-service. `README.md:22-24`
 - No SpaceTraders base URL by design. `docker-compose.yml:9-11`
 
 ## Calls and called by
 - Calls st-gateway `/proxy`: `src/spacetraders/client.ts:73`; `../st-gateway/src/server.ts:331`
-- Calls auth-service introspection via clerk-client, config at startup. `src/server.ts:148-151`; URL/secret `README.md:86-87`
-- Calls agent-service `POST {AGENT_SERVICE_URL}/contracts/{id}/deliveries` `{shipSymbol,tradeSymbol,units}` with caller's Authorization, best-effort, errors only logged. `src/controllers/contracts.controller.ts:50-83`, `src/config.ts:24`; receiver `../agent-service/src/controllers/contracts.controller.ts:75-76`
+- Calls auth-service introspection via clerk-client, config at startup. `src/server.ts:158-161`; URL/secret `README.md:86-87`
+- Calls agent-service `POST {AGENT_SERVICE_URL}/contracts/{id}/deliveries` `{shipSymbol,tradeSymbol,units}` with caller's Authorization, best-effort, errors only logged. `src/controllers/contracts.controller.ts:49-90`, `src/config.ts:24`; receiver `../agent-service/src/controllers/contracts.controller.ts:75-76`
 - Called by command-interface `../command-interface/src/api/fleetService.ts:23-75` (base `../command-interface/src/api/config.ts:7`)
 - Called by automation-service `../automation-service/src/gameClients.ts:344,434` (`FLEET_SERVICE_URL` `../automation-service/src/config.ts:184`)
 - Vendored `src/testSupport/gateway-errors.json`, copy of `../meta/fixtures/gateway-errors.json`; used by `src/__tests__/gatewayErrorConformance.test.ts:16`
@@ -55,7 +55,7 @@ Verified against 6346b94 2026-10-29.
 - Lint and `tsc --noEmit` need src/generated/ first; single suite `npx jest <file>` skips codegen. `CLAUDE.md:15-17`
 - Docker: `docker compose up --build` (`docker-compose.yml:1-21`); image `Dockerfile:1-16`, `npm ci` `Dockerfile:3-4`
 - Docker local run needs auth-service running and `AUTH_INTROSPECTION_SECRET` exported to its value; compose refuses without it. `docker-compose.yml:17-18`, `README.md:123-124`
-- Optional env: `PORT` 3001, `ST_GATEWAY_URL`, `AGENT_SERVICE_URL`, `CORS_ALLOWED_ORIGIN`, `UPSTREAM_TIMEOUT_MS` 30000. `src/config.ts:20-30`
+- Optional env: `PORT` 3001, `ST_GATEWAY_URL`, `AGENT_SERVICE_URL`, `CORS_ALLOWED_ORIGIN`, `UPSTREAM_TIMEOUT_MS` 30000, `AUTOMATION_SERVICE_URL` (hand-control gate, default `http://localhost:3003/api/automation/v1`). `src/config.ts:20-33`
 - Prod env set in docker run. `../V-M-Pioneer-Trading_infrastructure/fleet-service/main.tf:143`
 - Git-ignored: `node_modules/`, `dist/`, src/generated/, `.env`. `./.gitignore:1-4`
 
@@ -68,23 +68,23 @@ Verified against 6346b94 2026-10-29.
 - No audit step in CI. `.github/workflows/container.yml:43-75`
 
 ## Patterns
-- New ship action: one controller method calling `spaceTradersRequest("POST", shipPath(...), authorization, body)`; never inline paths or bare fetch. `src/controllers/ships.controller.ts:30`, `CLAUDE.md` "## Extending" (:191)
+- New ship action: one controller method calling `spaceTradersRequest("POST", shipPath(...), authorization, body)`; never inline paths or bare fetch. `src/controllers/ships.controller.ts:34`, `CLAUDE.md` "## Extending" (:191)
 - Body types in `src/spacetraders/types.ts:9-46`; unknown field gives 400 (`throw-on-extras`). `tsoa.json:3`
-- `app` is `secured(express())`: an undeclared route refuses to start. `src/server.ts:45-49`
-- Errors `{error:{message}}`, 400 adds `fields`. `src/server.ts:25-27,113-141`
+- `app` is `secured(express())`: an undeclared route refuses to start. `src/server.ts:49-57`
+- Errors `{error:{message}}`, 400 adds `fields`. `src/server.ts:26-28,118-151`
 - Every outbound fetch has `AbortSignal.timeout(config.upstreamTimeoutMs)`; path segments via `encodeURIComponent`. `src/spacetraders/client.ts:13-17,80`
 - New scope string only in `src/auth.ts:15`.
-- Tests: supertest on `createTestApp` `src/testSupport/createTestApp.ts:13`; restore `global.fetch` in `afterEach`; fetch mocks need `headers: new Headers()`. `CLAUDE.md` "## Testing" (:157)
+- Tests: supertest on `createTestApp` `src/testSupport/createTestApp.ts:17`; restore `global.fetch` in `afterEach`; fetch mocks need `headers: new Headers()`. `CLAUDE.md` "## Testing" (:157)
 
 ## Traps
 - `src/testSupport/gateway-errors.json` is NOT byte-verbatim: line 2 `$comment` differs from `../meta/fixtures/gateway-errors.json:2` (local says "VENDORED COPY - do not edit here except this line"); no pin file, only `"version": 1` (`src/testSupport/gateway-errors.json:2-3`). (verified 2026-10-29 @ 6346b94: diff of both files with line 2 removed is empty)
 - Conformance test fails on unknown expectation keys, so a stale copy shows. `src/__tests__/gatewayErrorConformance.test.ts:69-70`
-- Mutation vs read by HTTP method only; a new GET is auto-read; cors `methods` must match. `src/auth.ts:27-28`, `src/server.ts:62`
-- Auth is on the router mount, not per route. `src/server.ts:45-47,91`
-- Inbound Authorization is forwarded only to st-gateway and agent-service; gateway derives priority from it; no `X-Priority`. `src/spacetraders/client.ts:54-59,76`, `src/controllers/contracts.controller.ts:56`
-- `recordDelivery` failure swallowed after a successful SpaceTraders deliver. `src/controllers/contracts.controller.ts:9-15,67-83`
-- Health stays 200 when auth-service is down; all API routes 503, no local verifier. `src/server.ts:80-84`, `README.md:103-105`
-- Pacing headers relayed and CORS-exposed. `src/server.ts:68,127`, `src/spacetraders/errors.ts:40`
+- Mutation vs read by HTTP method only; a new GET is auto-read; cors `methods` must match. `src/auth.ts:27-28`, `src/server.ts:67`
+- Auth is on the router mount, not per route. `src/server.ts:49-52,96`
+- Inbound Authorization is forwarded only to st-gateway and agent-service; gateway derives priority from it; no `X-Priority`. `src/spacetraders/client.ts:54-59,76`, `src/controllers/contracts.controller.ts:63`
+- `recordDelivery` failure swallowed after a successful SpaceTraders deliver. `src/controllers/contracts.controller.ts:42-48,74-90`
+- Health stays 200 when auth-service is down; all API routes 503, no local verifier. `src/server.ts:85-89`, `README.md:103-105`
+- Pacing headers relayed and CORS-exposed. `src/server.ts:73,137`, `src/spacetraders/errors.ts:40`
 - Controllers must not import `server.ts` (cycle); never import src/generated outside `server.ts`. `CLAUDE.md` "### Dependency rules" (CLAUDE.md:36)
 - Infra passes env vars: apply the infra stack before deploying an image needing new ones. `../V-M-Pioneer-Trading_infrastructure/fleet-service/main.tf:143`, `CLAUDE.md:132`
 - Update `CLAUDE.md` in the same PR as the change it describes. `CLAUDE.md:210`

@@ -84,6 +84,35 @@
         "type": "object",
         "additionalProperties": {}
       },
+      "HandControlErrorBody": {
+        "description": "The refusal the autopilot gate answers on a gated route (409 or 503); `code` tells which.",
+        "properties": {
+          "error": {
+            "properties": {
+              "message": {
+                "type": "string"
+              },
+              "code": {
+                "type": "string",
+                "enum": [
+                  "ship_on_autopilot",
+                  "autopilot_state_unavailable"
+                ]
+              }
+            },
+            "required": [
+              "message",
+              "code"
+            ],
+            "type": "object"
+          }
+        },
+        "required": [
+          "error"
+        ],
+        "type": "object",
+        "additionalProperties": false
+      },
       "DockShipResponse": {
         "properties": {
           "data": {
@@ -776,6 +805,26 @@
                 }
               }
             }
+          },
+          "409": {
+            "description": "The ship is on autopilot: take manual control first.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HandControlErrorBody"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "The autopilot state could not be confirmed; the ship was not acted on.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HandControlErrorBody"
+                }
+              }
+            }
           }
         },
         "description": "Move a ship from docked to orbit at its current waypoint.",
@@ -816,6 +865,26 @@
                 }
               }
             }
+          },
+          "409": {
+            "description": "The ship is on autopilot: take manual control first.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HandControlErrorBody"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "The autopilot state could not be confirmed; the ship was not acted on.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HandControlErrorBody"
+                }
+              }
+            }
           }
         },
         "description": "Dock a ship at its current waypoint.",
@@ -853,6 +922,26 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/NavigateShipResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The ship is on autopilot: take manual control first.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HandControlErrorBody"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "The autopilot state could not be confirmed; the ship was not acted on.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HandControlErrorBody"
                 }
               }
             }
@@ -906,6 +995,26 @@
                 }
               }
             }
+          },
+          "409": {
+            "description": "The ship is on autopilot: take manual control first.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HandControlErrorBody"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "The autopilot state could not be confirmed; the ship was not acted on.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HandControlErrorBody"
+                }
+              }
+            }
           }
         },
         "description": "Extract resources at the ship's current waypoint. Optionally targets a prior survey.",
@@ -953,6 +1062,26 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/ExtractWithSurveyResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The ship is on autopilot: take manual control first.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HandControlErrorBody"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "The autopilot state could not be confirmed; the ship was not acted on.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HandControlErrorBody"
                 }
               }
             }
@@ -1006,6 +1135,26 @@
                 }
               }
             }
+          },
+          "409": {
+            "description": "The ship is on autopilot: take manual control first.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HandControlErrorBody"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "The autopilot state could not be confirmed; the ship was not acted on.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HandControlErrorBody"
+                }
+              }
+            }
           }
         },
         "description": "Create a resource survey at the ship's current waypoint.",
@@ -1043,6 +1192,26 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/RefuelShipResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The ship is on autopilot: take manual control first.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HandControlErrorBody"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "The autopilot state could not be confirmed; the ship was not acted on.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HandControlErrorBody"
                 }
               }
             }
@@ -1179,6 +1348,26 @@
                 }
               }
             }
+          },
+          "409": {
+            "description": "The ship is on autopilot: take manual control first.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HandControlErrorBody"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "The autopilot state could not be confirmed; the ship was not acted on.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HandControlErrorBody"
+                }
+              }
+            }
           }
         },
         "description": "Set the ship's flight mode (CRUISE, BURN, DRIFT, STEALTH), used on subsequent navigation.",
@@ -1229,6 +1418,26 @@
                 }
               }
             }
+          },
+          "409": {
+            "description": "The ship is on autopilot: take manual control first.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HandControlErrorBody"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "The autopilot state could not be confirmed; the ship was not acted on.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HandControlErrorBody"
+                }
+              }
+            }
           }
         },
         "description": "Transfer cargo from this ship to another ship at the same waypoint.",
@@ -1276,6 +1485,26 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/DeliverContractResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The ship is on autopilot: take manual control first.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HandControlErrorBody"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "The autopilot state could not be confirmed; the ship was not acted on.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HandControlErrorBody"
                 }
               }
             }

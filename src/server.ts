@@ -14,6 +14,7 @@ import { config } from "./config";
 import { fleetRequirement } from "./auth";
 import { RegisterRoutes } from "./generated/routes";
 import swaggerSpec from "./generated/swagger.json";
+import { HandControlRefusal, type VerdictSource } from "./handControl";
 import { FORWARDED_HEADERS, UpstreamError } from "./spacetraders/errors";
 
 /**
@@ -22,8 +23,8 @@ import { FORWARDED_HEADERS, UpstreamError } from "./spacetraders/errors";
  * refusal came from authentication here, from request validation, or from
  * the game upstream. Validation failures carry the offending `fields` too.
  */
-const errorBody = (message: string, fields?: unknown) => ({
-  error: { message, ...(fields !== undefined ? { fields } : {}) },
+const errorBody = (message: string, fields?: unknown, code?: string) => ({
+  error: { message, ...(code !== undefined ? { code } : {}), ...(fields !== undefined ? { fields } : {}) },
 });
 
 /**
@@ -45,8 +46,12 @@ const clientErrorStatus = (err: unknown): number | null => {
 // The app is secured(): a route registered on it without a declaration as its
 // first handler refuses to start. The generated router cannot be secured (its
 // routes carry no declarations), so the guard on its mount protects it.
-export function createApp(auth: ExpressAuth) {
+//
+// `verdictSource` answers "may this ship be acted on by hand?" (handControl.ts);
+// production leaves it out and asks automation-service over HTTP.
+export function createApp(auth: ExpressAuth, verdictSource?: VerdictSource) {
   const app = secured(express());
+  if (verdictSource) app.locals.verdictSource = verdictSource;
 
   // Every response here is either a live status check or the result of an
   // action against SpaceTraders — none of it is meaningfully cacheable
@@ -115,6 +120,11 @@ export function createApp(auth: ExpressAuth) {
       res.status(400).json(errorBody("validation failed", err.fields));
       return;
     }
+    if (err instanceof HandControlRefusal) {
+      if (err.status === 503) console.warn(`hand-control gate: ${err.code}`);
+      res.status(err.status).json(errorBody(err.message, undefined, err.code));
+      return;
+    }
     if (err instanceof UpstreamError) {
       const status = err.statusCode >= 400 && err.statusCode <= 599 ? err.statusCode : 502;
       // An upstream 5xx is an operational event on this side of the call, not
@@ -151,6 +161,7 @@ if (require.main === module) {
   const app = createApp(createExpressAuth(loadIntrospectionConfig()));
   const server = app.listen(config.port, () => {
     console.log(`fleet-service listening on port ${String(config.port)}`);
+    console.log(`hand-control gate asks ${config.automationServiceUrl}`);
   });
 
   // Containers are stopped with SIGTERM. Without this the process dies mid
