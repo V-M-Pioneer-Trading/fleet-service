@@ -44,7 +44,7 @@ Verified against 6346b94 2026-10-29.
 - Called by command-interface `../command-interface/src/api/fleetService.ts:23-75` (base `../command-interface/src/api/config.ts:7`)
 - Called by automation-service `../automation-service/src/gameClients.ts:344,434` (`FLEET_SERVICE_URL` `../automation-service/src/config.ts:184`)
 - Vendored `src/testSupport/gateway-errors.json`, copy of `../meta/fixtures/gateway-errors.json`; used by `src/__tests__/gatewayErrorConformance.test.ts:16`
-- Shared packages by release tarball: clerk-client v2.0.1 `package.json:20`; eslint-config v1.1.0 `package.json:32`
+- Shared packages by release tarball: clerk-client v2.0.1 `package.json:20`; eslint-config v1.2.0 `package.json:32`
 - Generated: tsoa routes+spec to src/generated/; `openapi.json` written from src/generated/swagger.json `scripts/write-openapi.cjs:11-13`; synced to meta by CI `.github/workflows/container.yml:227-235`
 
 ## Persistence
