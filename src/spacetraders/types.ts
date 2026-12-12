@@ -213,6 +213,63 @@ export interface RefuelShipResponse {
   };
 }
 
+/** What a part needs from the ship; every field is optional in the game's spec. */
+export interface ShipRequirements {
+  [key: string]: unknown;
+  power?: number;
+  crew?: number;
+  slots?: number;
+}
+
+export interface ShipMount {
+  [key: string]: unknown;
+  symbol: string;
+  name: string;
+  description?: string;
+  strength?: number;
+  deposits?: string[];
+  requirements: ShipRequirements;
+}
+
+export interface ShipModule {
+  [key: string]: unknown;
+  symbol: string;
+  name: string;
+  description?: string;
+  capacity?: number;
+  range?: number;
+  requirements: ShipRequirements;
+}
+
+export interface ShipModificationTransaction {
+  [key: string]: unknown;
+  waypointSymbol: string;
+  shipSymbol: string;
+  tradeSymbol: string;
+  totalPrice: number;
+  timestamp: string;
+}
+
+export interface InstallMountResponse {
+  [key: string]: unknown;
+  data?: { [key: string]: unknown; agent?: Agent; mounts?: ShipMount[]; cargo?: ShipCargo; transaction?: ShipModificationTransaction };
+}
+
+export interface RemoveMountResponse {
+  [key: string]: unknown;
+  data?: { [key: string]: unknown; agent?: Agent; mounts?: ShipMount[]; cargo?: ShipCargo; transaction?: ShipModificationTransaction };
+}
+
+export interface InstallModuleResponse {
+  [key: string]: unknown;
+  data?: { [key: string]: unknown; agent?: Agent; modules?: ShipModule[]; cargo?: ShipCargo; transaction?: ShipModificationTransaction };
+}
+
+export interface RemoveModuleResponse {
+  [key: string]: unknown;
+  data?: { [key: string]: unknown; agent?: Agent; modules?: ShipModule[]; cargo?: ShipCargo; transaction?: ShipModificationTransaction };
+}
+
 export interface CooldownResponse {
   [key: string]: unknown;
   data: Cooldown;
@@ -258,6 +315,11 @@ export interface ExtractRequestBody {
 export interface RefuelRequestBody {
   units?: number;
   fromCargo?: boolean;
+}
+
+/** Body of the four mount and module calls: the part's symbol, forwarded verbatim. */
+export interface ShipPartRequestBody {
+  symbol: string;
 }
 
 export interface DeliverContractRequestBody {

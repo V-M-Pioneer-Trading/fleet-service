@@ -18,6 +18,10 @@ const GATED: { name: string; method: "post" | "patch"; path: string; body?: obje
   { name: "extract", method: "post", path: "ships/SHIP-1/extract" },
   { name: "survey", method: "post", path: "ships/SHIP-1/survey" },
   { name: "refuel", method: "post", path: "ships/SHIP-1/refuel" },
+  { name: "install mount", method: "post", path: "ships/SHIP-1/mounts/install", body: { symbol: "MOUNT_MINING_LASER_I" } },
+  { name: "remove mount", method: "post", path: "ships/SHIP-1/mounts/remove", body: { symbol: "MOUNT_MINING_LASER_I" } },
+  { name: "install module", method: "post", path: "ships/SHIP-1/modules/install", body: { symbol: "MODULE_CARGO_HOLD_I" } },
+  { name: "remove module", method: "post", path: "ships/SHIP-1/modules/remove", body: { symbol: "MODULE_CARGO_HOLD_I" } },
   { name: "patch nav", method: "patch", path: "ships/SHIP-1/nav", body: { flightMode: "CRUISE" } },
   { name: "transfer", method: "post", path: "ships/SHIP-1/transfer", body: { tradeSymbol: "IRON", units: 1, shipSymbol: "SHIP-2" } },
   { name: "deliver", method: "post", path: "contracts/C-1/deliver", body: { shipSymbol: "SHIP-1", tradeSymbol: "IRON", units: 1 } },
@@ -121,6 +125,17 @@ describe("hand-control gate on routes", () => {
     await call(createTestApp(verdicts), GATED[0]);
     expect(verdicts).toHaveBeenCalledWith("SHIP-1");
   });
+
+  it.each(GATED.filter((g) => /\/(mounts|modules)\//.test(g.path)))(
+    "$name asks about the path ship and only that ship",
+    async (r) => {
+      mockGateway();
+      const verdicts = source(allow);
+      await call(createTestApp(verdicts), r);
+      expect(verdicts).toHaveBeenCalledTimes(1);
+      expect(verdicts).toHaveBeenCalledWith("SHIP-1");
+    }
+  );
 
   it("deliver refused: no agent-service delivery record, no gateway call", async () => {
     mockGateway();

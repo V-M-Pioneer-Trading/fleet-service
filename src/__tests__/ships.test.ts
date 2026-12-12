@@ -122,6 +122,61 @@ describe("ships controller", () => {
     expect(JSON.parse(options.body)).toEqual({ waypointSymbol: "X1-FQ86-B29" });
   });
 
+  describe.each([
+    ["mounts/install", "MOUNT_MINING_LASER_I"],
+    ["mounts/remove", "MOUNT_MINING_LASER_I"],
+    ["modules/install", "MODULE_CARGO_HOLD_I"],
+    ["modules/remove", "MODULE_CARGO_HOLD_I"],
+  ])("%s", (op, symbol) => {
+    const url = `/api/fleet/v1/ships/TEST%2F1/${op}`;
+
+    it("makes exactly one gateway call, to the encoded upstream path, body verbatim, and relays the upstream body", async () => {
+      const upstream = { data: { transaction: { totalPrice: 100 } } };
+      global.fetch = jest.fn().mockResolvedValue({
+        ok: true,
+        status: 201,
+        text: () => Promise.resolve(JSON.stringify(upstream)),
+      });
+
+      const res = await request(app).post(url).set("Authorization", bearer()).send({ symbol });
+
+      expect(res.status).toBe(200);
+      expect(res.body).toEqual(upstream);
+      const calls = fetchCalls(global.fetch);
+      expect(calls).toHaveLength(1);
+      expect(calls[0][0]).toContain(`/proxy/my/ships/TEST%2F1/${op}`);
+      expect(global.fetch).toHaveBeenCalledWith(expect.any(String), expect.objectContaining({ method: "POST" }));
+      expect(JSON.parse(calls[0][1].body)).toEqual({ symbol });
+    });
+
+    it("rejects a session without fleet:control with 403 and no gateway call", async () => {
+      global.fetch = jest.fn();
+      const res = await request(app).post(url).set("Authorization", bearerWithoutScope()).send({ symbol });
+      expect(res.status).toBe(403);
+      expect(global.fetch).not.toHaveBeenCalled();
+    });
+
+    it("rejects a body without symbol with 400 and no gateway call", async () => {
+      global.fetch = jest.fn();
+      const res = await request(app).post(url).set("Authorization", bearer()).send({});
+      expect(res.status).toBe(400);
+      expect(global.fetch).not.toHaveBeenCalled();
+    });
+
+    it("passes a game refusal through and does not retry", async () => {
+      global.fetch = jest.fn().mockResolvedValue({
+        ok: false,
+        status: 400,
+        headers: new Headers(),
+        text: () => Promise.resolve(JSON.stringify({ error: { code: 4244, message: "not docked" } })),
+      });
+      const res = await request(app).post(url).set("Authorization", bearer()).send({ symbol });
+      expect(res.status).toBe(400);
+      expect(res.body).toEqual({ error: { message: "not docked" } });
+      expect(global.fetch).toHaveBeenCalledTimes(1);
+    });
+  });
+
   // Signature, expiry and issuer are auth-service's to check now (decision 21);
   // the wiring suite covers the center's answers over real HTTP. What stays
   // here is the policy as the controllers see it.

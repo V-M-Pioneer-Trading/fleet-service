@@ -15,7 +15,12 @@ import {
   OrbitShipResponse,
   PatchNavRequestBody,
   PatchNavResponse,
+  InstallModuleResponse,
+  InstallMountResponse,
   RefuelRequestBody,
+  RemoveModuleResponse,
+  RemoveMountResponse,
+  ShipPartRequestBody,
   RefuelShipResponse,
   Survey,
   SurveyResponse,
@@ -125,6 +130,62 @@ export class ShipsController extends Controller {
   ): Promise<RefuelShipResponse> {
     await requireHandControl(req, shipSymbol);
     return spaceTradersRequest("POST", shipPath(shipSymbol, "refuel"), authorization, body);
+  }
+
+  /** Install a mount from the cargo hold. The game requires the ship docked at a waypoint with a Shipyard trait and the mount in the hold, and charges a flat fee per mount. */
+  @Response<HandControlErrorBody>(409, "The ship is on autopilot: take manual control first.")
+  @Response<HandControlErrorBody>(503, "The autopilot state could not be confirmed; the ship was not acted on.")
+  @Post("{shipSymbol}/mounts/install")
+  public async installMount(
+    @Path() shipSymbol: string,
+    @Request() req: ExpressRequest,
+    @Header("Authorization") authorization: string,
+    @Body() body: ShipPartRequestBody,
+  ): Promise<InstallMountResponse> {
+    await requireHandControl(req, shipSymbol);
+    return spaceTradersRequest("POST", shipPath(shipSymbol, "mounts/install"), authorization, body);
+  }
+
+  /** Remove an installed mount to the cargo hold. The game requires the ship docked at a waypoint with a Shipyard trait, and charges a flat fee per mount. */
+  @Response<HandControlErrorBody>(409, "The ship is on autopilot: take manual control first.")
+  @Response<HandControlErrorBody>(503, "The autopilot state could not be confirmed; the ship was not acted on.")
+  @Post("{shipSymbol}/mounts/remove")
+  public async removeMount(
+    @Path() shipSymbol: string,
+    @Request() req: ExpressRequest,
+    @Header("Authorization") authorization: string,
+    @Body() body: ShipPartRequestBody,
+  ): Promise<RemoveMountResponse> {
+    await requireHandControl(req, shipSymbol);
+    return spaceTradersRequest("POST", shipPath(shipSymbol, "mounts/remove"), authorization, body);
+  }
+
+  /** Install a module from the cargo hold ("The module must be in your cargo."). The game documents no dock or shipyard rule for modules; its fee is per slot the module occupies (Shipyard.json:39). */
+  @Response<HandControlErrorBody>(409, "The ship is on autopilot: take manual control first.")
+  @Response<HandControlErrorBody>(503, "The autopilot state could not be confirmed; the ship was not acted on.")
+  @Post("{shipSymbol}/modules/install")
+  public async installModule(
+    @Path() shipSymbol: string,
+    @Request() req: ExpressRequest,
+    @Header("Authorization") authorization: string,
+    @Body() body: ShipPartRequestBody,
+  ): Promise<InstallModuleResponse> {
+    await requireHandControl(req, shipSymbol);
+    return spaceTradersRequest("POST", shipPath(shipSymbol, "modules/install"), authorization, body);
+  }
+
+  /** Remove an installed module ("The module will be placed in cargo."). The game documents no dock or shipyard rule for modules; its fee is per slot the module occupies (Shipyard.json:39). */
+  @Response<HandControlErrorBody>(409, "The ship is on autopilot: take manual control first.")
+  @Response<HandControlErrorBody>(503, "The autopilot state could not be confirmed; the ship was not acted on.")
+  @Post("{shipSymbol}/modules/remove")
+  public async removeModule(
+    @Path() shipSymbol: string,
+    @Request() req: ExpressRequest,
+    @Header("Authorization") authorization: string,
+    @Body() body: ShipPartRequestBody,
+  ): Promise<RemoveModuleResponse> {
+    await requireHandControl(req, shipSymbol);
+    return spaceTradersRequest("POST", shipPath(shipSymbol, "modules/remove"), authorization, body);
   }
 
   /** Get the ship's current cooldown (e.g. after extract/survey). */

@@ -605,6 +605,239 @@
         "type": "object",
         "additionalProperties": false
       },
+      "ShipRequirements": {
+        "description": "What a part needs from the ship; every field is optional in the game's spec.",
+        "properties": {
+          "power": {
+            "type": "number",
+            "format": "double"
+          },
+          "crew": {
+            "type": "number",
+            "format": "double"
+          },
+          "slots": {
+            "type": "number",
+            "format": "double"
+          }
+        },
+        "type": "object",
+        "additionalProperties": {}
+      },
+      "ShipMount": {
+        "properties": {
+          "symbol": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "strength": {
+            "type": "number",
+            "format": "double"
+          },
+          "deposits": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "requirements": {
+            "$ref": "#/components/schemas/ShipRequirements"
+          }
+        },
+        "required": [
+          "symbol",
+          "name",
+          "requirements"
+        ],
+        "type": "object",
+        "additionalProperties": {}
+      },
+      "ShipModificationTransaction": {
+        "properties": {
+          "waypointSymbol": {
+            "type": "string"
+          },
+          "shipSymbol": {
+            "type": "string"
+          },
+          "tradeSymbol": {
+            "type": "string"
+          },
+          "totalPrice": {
+            "type": "number",
+            "format": "double"
+          },
+          "timestamp": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "waypointSymbol",
+          "shipSymbol",
+          "tradeSymbol",
+          "totalPrice",
+          "timestamp"
+        ],
+        "type": "object",
+        "additionalProperties": {}
+      },
+      "InstallMountResponse": {
+        "properties": {
+          "data": {
+            "properties": {
+              "transaction": {
+                "$ref": "#/components/schemas/ShipModificationTransaction"
+              },
+              "cargo": {
+                "$ref": "#/components/schemas/ShipCargo"
+              },
+              "mounts": {
+                "items": {
+                  "$ref": "#/components/schemas/ShipMount"
+                },
+                "type": "array"
+              },
+              "agent": {
+                "$ref": "#/components/schemas/Agent"
+              }
+            },
+            "additionalProperties": {},
+            "type": "object"
+          }
+        },
+        "type": "object",
+        "additionalProperties": {}
+      },
+      "ShipPartRequestBody": {
+        "description": "Body of the four mount and module calls: the part's symbol, forwarded verbatim.",
+        "properties": {
+          "symbol": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "symbol"
+        ],
+        "type": "object",
+        "additionalProperties": false
+      },
+      "RemoveMountResponse": {
+        "properties": {
+          "data": {
+            "properties": {
+              "transaction": {
+                "$ref": "#/components/schemas/ShipModificationTransaction"
+              },
+              "cargo": {
+                "$ref": "#/components/schemas/ShipCargo"
+              },
+              "mounts": {
+                "items": {
+                  "$ref": "#/components/schemas/ShipMount"
+                },
+                "type": "array"
+              },
+              "agent": {
+                "$ref": "#/components/schemas/Agent"
+              }
+            },
+            "additionalProperties": {},
+            "type": "object"
+          }
+        },
+        "type": "object",
+        "additionalProperties": {}
+      },
+      "ShipModule": {
+        "properties": {
+          "symbol": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "capacity": {
+            "type": "number",
+            "format": "double"
+          },
+          "range": {
+            "type": "number",
+            "format": "double"
+          },
+          "requirements": {
+            "$ref": "#/components/schemas/ShipRequirements"
+          }
+        },
+        "required": [
+          "symbol",
+          "name",
+          "requirements"
+        ],
+        "type": "object",
+        "additionalProperties": {}
+      },
+      "InstallModuleResponse": {
+        "properties": {
+          "data": {
+            "properties": {
+              "transaction": {
+                "$ref": "#/components/schemas/ShipModificationTransaction"
+              },
+              "cargo": {
+                "$ref": "#/components/schemas/ShipCargo"
+              },
+              "modules": {
+                "items": {
+                  "$ref": "#/components/schemas/ShipModule"
+                },
+                "type": "array"
+              },
+              "agent": {
+                "$ref": "#/components/schemas/Agent"
+              }
+            },
+            "additionalProperties": {},
+            "type": "object"
+          }
+        },
+        "type": "object",
+        "additionalProperties": {}
+      },
+      "RemoveModuleResponse": {
+        "properties": {
+          "data": {
+            "properties": {
+              "transaction": {
+                "$ref": "#/components/schemas/ShipModificationTransaction"
+              },
+              "cargo": {
+                "$ref": "#/components/schemas/ShipCargo"
+              },
+              "modules": {
+                "items": {
+                  "$ref": "#/components/schemas/ShipModule"
+                },
+                "type": "array"
+              },
+              "agent": {
+                "$ref": "#/components/schemas/Agent"
+              }
+            },
+            "additionalProperties": {},
+            "type": "object"
+          }
+        },
+        "type": "object",
+        "additionalProperties": {}
+      },
       "CooldownResponse": {
         "properties": {
           "data": {
@@ -1246,6 +1479,286 @@
             "application/json": {
               "schema": {
                 "$ref": "#/components/schemas/RefuelRequestBody"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/fleet/v1/ships/{shipSymbol}/mounts/install": {
+      "post": {
+        "operationId": "InstallMount",
+        "responses": {
+          "200": {
+            "description": "Ok",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InstallMountResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The ship is on autopilot: take manual control first.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HandControlErrorBody"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "The autopilot state could not be confirmed; the ship was not acted on.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HandControlErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "description": "Install a mount from the cargo hold. The game requires the ship docked at a waypoint with a Shipyard trait and the mount in the hold, and charges a flat fee per mount.",
+        "tags": [
+          "ships"
+        ],
+        "security": [],
+        "parameters": [
+          {
+            "in": "path",
+            "name": "shipSymbol",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "Authorization",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ShipPartRequestBody"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/fleet/v1/ships/{shipSymbol}/mounts/remove": {
+      "post": {
+        "operationId": "RemoveMount",
+        "responses": {
+          "200": {
+            "description": "Ok",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RemoveMountResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The ship is on autopilot: take manual control first.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HandControlErrorBody"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "The autopilot state could not be confirmed; the ship was not acted on.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HandControlErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "description": "Remove an installed mount to the cargo hold. The game requires the ship docked at a waypoint with a Shipyard trait, and charges a flat fee per mount.",
+        "tags": [
+          "ships"
+        ],
+        "security": [],
+        "parameters": [
+          {
+            "in": "path",
+            "name": "shipSymbol",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "Authorization",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ShipPartRequestBody"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/fleet/v1/ships/{shipSymbol}/modules/install": {
+      "post": {
+        "operationId": "InstallModule",
+        "responses": {
+          "200": {
+            "description": "Ok",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InstallModuleResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The ship is on autopilot: take manual control first.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HandControlErrorBody"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "The autopilot state could not be confirmed; the ship was not acted on.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HandControlErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "description": "Install a module from the cargo hold (\"The module must be in your cargo.\"). The game documents no dock or shipyard rule for modules; its fee is per slot the module occupies (Shipyard.json:39).",
+        "tags": [
+          "ships"
+        ],
+        "security": [],
+        "parameters": [
+          {
+            "in": "path",
+            "name": "shipSymbol",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "Authorization",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ShipPartRequestBody"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/fleet/v1/ships/{shipSymbol}/modules/remove": {
+      "post": {
+        "operationId": "RemoveModule",
+        "responses": {
+          "200": {
+            "description": "Ok",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RemoveModuleResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The ship is on autopilot: take manual control first.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HandControlErrorBody"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "The autopilot state could not be confirmed; the ship was not acted on.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HandControlErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "description": "Remove an installed module (\"The module will be placed in cargo.\"). The game documents no dock or shipyard rule for modules; its fee is per slot the module occupies (Shipyard.json:39).",
+        "tags": [
+          "ships"
+        ],
+        "security": [],
+        "parameters": [
+          {
+            "in": "path",
+            "name": "shipSymbol",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "Authorization",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ShipPartRequestBody"
               }
             }
           }
