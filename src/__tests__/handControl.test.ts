@@ -131,6 +131,22 @@ describe("hand-control gate on routes", () => {
     expect(global.fetch).not.toHaveBeenCalled();
   });
 
+  it("deliver is gated on the body ship, not the contract id: only SHIP-9 is locked", async () => {
+    mockGateway();
+    const verdicts = source(allow);
+    verdicts.mockImplementation((ship) =>
+      Promise.resolve(ship === "SHIP-9" ? { ...deny, reason: "On autopilot (armed, live). Take manual control of SHIP-9 first." } : allow)
+    );
+    const res = await request(createTestApp(verdicts))
+      .post(`${MOUNT}/contracts/C-1/deliver`)
+      .set("Authorization", bearer())
+      .send({ shipSymbol: "SHIP-9", tradeSymbol: "IRON", units: 1 });
+    expect(res.status).toBe(409);
+    expect((res.body as { error: { message: string } }).error.message).toContain("SHIP-9");
+    expect(verdicts.mock.calls).toEqual([["SHIP-9"]]);
+    expect(global.fetch).not.toHaveBeenCalled();
+  });
+
   it("transfer with a locked target: 409 naming the target, zero gateway calls", async () => {
     mockGateway();
     const r = GATED.find((g) => g.name === "transfer");
