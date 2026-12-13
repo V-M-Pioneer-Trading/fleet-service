@@ -207,7 +207,95 @@ describe("stored copy", () => {
     });
   });
 
+  describe("an answer the forward cannot use", () => {
+    it("logs (never silent) when a 2xx answer has no data, and forwards nothing", async () => {
+      const bare = await startStub(() => ({ status: 200, body: {} }));
+      config.gatewayProxyUrl = bare.url;
+      const log = jest.spyOn(console, "error").mockImplementation(() => undefined);
+      try {
+        const res = await request(app).post(`${MOUNT}/ships/SHIP-1/dock`).set("Authorization", bearer());
+        expect(res.status).toBe(200);
+        expect(agent.calls).toHaveLength(0);
+        expect(log.mock.calls).toHaveLength(1);
+        expect(String(log.mock.calls[0][0])).toContain("nothing forwarded");
+      } finally {
+        config.gatewayProxyUrl = gateway.url;
+        await bare.close();
+      }
+    });
+
+    it("stamps receivedAt after the game answered, not before the call", async () => {
+      let answeredAt = 0;
+      const slow = createServer((_req, res) => {
+        setTimeout(() => {
+          answeredAt = Date.now();
+          res.writeHead(200, { "Content-Type": "application/json" });
+          res.end(JSON.stringify(GAME_ANSWER));
+        }, 150);
+      });
+      await new Promise<void>((resolve) => slow.listen(0, "127.0.0.1", resolve));
+      config.gatewayProxyUrl = `http://127.0.0.1:${String((slow.address() as AddressInfo).port)}`;
+      try {
+        await request(app).post(`${MOUNT}/ships/SHIP-1/dock`).set("Authorization", bearer());
+        const sent = JSON.parse(applies()[0].body) as { receivedAt: string };
+        expect(Date.parse(sent.receivedAt)).toBeGreaterThanOrEqual(answeredAt);
+      } finally {
+        config.gatewayProxyUrl = gateway.url;
+        slow.closeAllConnections();
+        await new Promise<void>((resolve) => {
+          slow.close(() => {
+            resolve();
+          });
+        });
+      }
+    });
+  });
+
   describe("cooldown and cargo", () => {
+    it("pins agent-service's real 503: text/plain with Retry-After 10", async () => {
+      agentReply = () => ({
+        status: 503,
+        body: "no copy yet",
+        headers: { "Content-Type": "text/plain", "Retry-After": "10" },
+      });
+      for (const route of ["cooldown", "cargo"]) {
+        const res = await request(app).get(`${MOUNT}/ships/SHIP-1/${route}`).set("Authorization", bearer());
+        expect(res.status).toBe(503);
+        expect(res.headers["retry-after"]).toBe("10");
+        expect(res.body).toEqual({ error: { message: "no copy yet" } });
+      }
+      expect(gateway.calls).toHaveLength(0);
+    });
+
+    it("pins agent-service's real 404: text/plain 'ship not found'", async () => {
+      agentReply = () => ({ status: 404, body: "ship not found", headers: { "Content-Type": "text/plain" } });
+      for (const route of ["cooldown", "cargo"]) {
+        const res = await request(app).get(`${MOUNT}/ships/NOPE/${route}`).set("Authorization", bearer());
+        expect(res.status).toBe(404);
+        expect(res.body).toEqual({ error: { message: "ship not found" } });
+      }
+    });
+
+    it("answers 502 naming agent-service for a copy ship without cargo, or an empty 200", async () => {
+      agentReply = () => ({ status: 200, body: { symbol: "SHIP-1" } });
+      let res = await request(app).get(`${MOUNT}/ships/SHIP-1/cargo`).set("Authorization", bearer());
+      expect(res.status).toBe(502);
+      expect((res.body as { error: { message: string } }).error.message).toContain("agent-service");
+
+      agentReply = () => ({ status: 200, body: "" });
+      for (const route of ["cargo", "cooldown"]) {
+        res = await request(app).get(`${MOUNT}/ships/SHIP-1/${route}`).set("Authorization", bearer());
+        expect(res.status).toBe(502);
+        expect((res.body as { error: { message: string } }).error.message).toContain("agent-service");
+      }
+    });
+
+    it("answers 204 for a copy ship without a cooldown field", async () => {
+      agentReply = () => ({ status: 200, body: { symbol: "SHIP-1" } });
+      const res = await request(app).get(`${MOUNT}/ships/SHIP-1/cooldown`).set("Authorization", bearer());
+      expect(res.status).toBe(204);
+    });
+
     it("answer from the copy: zero game requests, one agent-service request each", async () => {
       agentReply = () => ({ status: 200, body: SHIP });
 

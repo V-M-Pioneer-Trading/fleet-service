@@ -100,7 +100,7 @@ export async function upstreamRequest<T>(
     // class of failure as one that never connected, and leaves `text` unusable.
     text = await res.text();
   } catch (err) {
-    // Unreachable gateway, DNS failure, a truncated body, or the timeout
+    // Unreachable upstream (st-gateway or agent-service), DNS failure, a truncated body, or the timeout
     // above. 504 rather than a bare 500: the fault is upstream and the caller
     // may retry.
     throw new UpstreamError(504, `${who} did not answer ${method} ${path}: ${(err as Error).message}`);

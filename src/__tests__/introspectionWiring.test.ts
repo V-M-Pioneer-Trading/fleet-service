@@ -33,7 +33,7 @@ describe("introspection wiring", () => {
     gateway = await startStub(() => ({ status: 200, body: { data: { ok: true } } }));
     agent = await startStub((req) =>
       req.url.startsWith("/api/agent/v1/copy/ships/")
-        ? { status: 200, body: { cooldown: { shipSymbol: "S-1", totalSeconds: 9, remainingSeconds: 5 } } }
+        ? { status: 200, body: { cargo: { capacity: 1, units: 0, inventory: [] }, cooldown: { shipSymbol: "S-1", totalSeconds: 9, remainingSeconds: 5 } } }
         : req.url === "/api/agent/v1/copy/apply"
           ? { status: 204, body: "" }
           : { status: 500, body: { error: { message: "agent-service fell over" } } }

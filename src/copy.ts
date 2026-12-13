@@ -8,6 +8,7 @@
  */
 import { config } from "./config";
 import { spaceTradersRequest, upstreamRequest } from "./spacetraders/client";
+import { UpstreamError } from "./spacetraders/errors";
 import type { Cooldown, ShipCargo } from "./spacetraders/types";
 
 /** Deadline of the forward. Fixed: a slow copy must never hold up an action's answer for longer. */
@@ -54,6 +55,8 @@ async function forwardToCopy(
       body: JSON.stringify({ method, path, body: body ?? null, data, receivedAt }),
       signal: AbortSignal.timeout(COPY_APPLY_TIMEOUT_MS),
     });
+    // The answer is not needed: free the connection.
+    await res.body?.cancel();
     if (!res.ok) {
       logFailure(`agent-service did not apply the answer to ${what} to the copy: ${String(res.status)}`);
     }
@@ -74,9 +77,14 @@ export async function spaceTradersAction<T extends { data?: unknown }>(
 ): Promise<T> {
   const result = await spaceTradersRequest<T>(method, path, authorization, body);
   const receivedAt = new Date().toISOString();
-  // A 2xx with no body (not expected from the game) has nothing to forward.
-  if ((result as T | undefined)?.data !== undefined) {
-    await forwardToCopy(method, path, body, result.data, receivedAt, authorization);
+  // receivedAt is stamped right after the game answered, on this service's clock. A lost or
+  // reordered answer costs the copy an update; the next reconcile repairs it.
+  const data = (result as T | undefined)?.data;
+  if (data === undefined) {
+    // Not expected from the game: nothing to forward, but never silent (invariant 4).
+    logFailure(`no data in the answer to ${method} ${JSON.stringify(path)}: nothing forwarded to the copy`);
+  } else {
+    await forwardToCopy(method, path, body, data, receivedAt, authorization);
   }
   return result;
 }
@@ -96,5 +104,8 @@ export async function readCopyShip(shipSymbol: string, authorization: string | u
     path,
     authorization
   );
-  return ship ?? {};
+  if (ship === undefined) {
+    throw new UpstreamError(502, `agent-service answered ${path} with an empty body`);
+  }
+  return ship;
 }

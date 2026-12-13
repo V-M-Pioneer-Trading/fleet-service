@@ -3,6 +3,7 @@ import type { Request as ExpressRequest } from "express";
 import { requireHandControl } from "../handControl";
 import { readCopyShip, spaceTradersAction } from "../copy";
 import { shipPath } from "../spacetraders/client";
+import { UpstreamError } from "../spacetraders/errors";
 import {
   CargoResponse,
   CooldownResponse,
@@ -213,6 +214,9 @@ export class ShipsController extends Controller {
     @Header("Authorization") authorization: string
   ): Promise<CargoResponse> {
     const { cargo } = await readCopyShip(shipSymbol, authorization);
+    if (cargo === undefined) {
+      throw new UpstreamError(502, "agent-service answered the copy of this ship without a cargo");
+    }
     return { data: cargo };
   }
 
