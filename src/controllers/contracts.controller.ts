@@ -2,7 +2,8 @@ import { Body, Controller, Header, Path, Post, Request, Response, Route, Tags } 
 import type { Request as ExpressRequest } from "express";
 import { requireHandControl } from "../handControl";
 import { config } from "../config";
-import { contractPath, spaceTradersRequest } from "../spacetraders/client";
+import { spaceTradersAction } from "../copy";
+import { contractPath } from "../spacetraders/client";
 import { DeliverContractRequestBody, DeliverContractResponse, HandControlErrorBody } from "../spacetraders/types";
 
 @Route("contracts")
@@ -26,7 +27,7 @@ export class ContractsController extends Controller {
   ): Promise<DeliverContractResponse> {
     // Before SpaceTraders and before the delivery record: a refusal reaches neither.
     await requireHandControl(req, body.shipSymbol);
-    const result = await spaceTradersRequest<DeliverContractResponse>(
+    const result = await spaceTradersAction<DeliverContractResponse>(
       "POST",
       contractPath(contractId, "deliver"),
       authorization,

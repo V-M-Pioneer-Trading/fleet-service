@@ -3,6 +3,8 @@ import { fetchCalls } from "../testSupport/fetchCalls";
 import { createTestApp } from "../testSupport/createTestApp";
 import { bearer, bearerWithoutScope, inactiveBearer } from "../testSupport/authTokens";
 
+const SHIP_ON_COOLDOWN = { cooldown: { shipSymbol: "TEST-1", totalSeconds: 70, remainingSeconds: 30 } };
+
 describe("ships controller", () => {
   const app = createTestApp();
   const originalFetch = global.fetch;
@@ -142,7 +144,7 @@ describe("ships controller", () => {
 
       expect(res.status).toBe(200);
       expect(res.body).toEqual(upstream);
-      const calls = fetchCalls(global.fetch);
+      const calls = fetchCalls(global.fetch).filter(([u]) => u.includes("/proxy/"));
       expect(calls).toHaveLength(1);
       expect(calls[0][0]).toContain(`/proxy/my/ships/TEST%2F1/${op}`);
       expect(global.fetch).toHaveBeenCalledWith(expect.any(String), expect.objectContaining({ method: "POST" }));
@@ -213,7 +215,7 @@ describe("ships controller", () => {
     });
 
     it("accepts a signed-in session with no scope at all on cooldown, a read", async () => {
-      mockOkFetch({ data: { expiration: null } });
+      mockOkFetch(SHIP_ON_COOLDOWN);
 
       const res = await request(app)
         .get("/api/fleet/v1/ships/TEST-1/cooldown")
@@ -227,7 +229,7 @@ describe("ships controller", () => {
     // demanded fleet:control for a body-less version of a route the very same
     // session could already GET.
     it("treats HEAD on a read as a read, not a mutation", async () => {
-      mockOkFetch({ data: { expiration: null } });
+      mockOkFetch(SHIP_ON_COOLDOWN);
 
       const res = await request(app)
         .head("/api/fleet/v1/ships/TEST-1/cooldown")

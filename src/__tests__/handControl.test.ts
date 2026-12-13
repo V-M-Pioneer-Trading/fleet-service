@@ -111,7 +111,19 @@ describe("hand-control gate on routes", () => {
   });
 
   it("reads are not gated: cooldown and cargo never ask for a verdict", async () => {
-    mockGateway();
+    // Answered from the stored copy.
+    global.fetch = jest.fn().mockResolvedValue({
+      ok: true,
+      status: 200,
+      headers: new Headers(),
+      text: () =>
+        Promise.resolve(
+          JSON.stringify({
+            cargo: { capacity: 10, units: 0, inventory: [] },
+            cooldown: { shipSymbol: "SHIP-1", totalSeconds: 9, remainingSeconds: 5 },
+          })
+        ),
+    });
     const verdicts = source(deny);
     const app = createTestApp(verdicts);
     expect((await request(app).get(`${MOUNT}/ships/SHIP-1/cargo`).set("Authorization", bearer())).status).toBe(200);
