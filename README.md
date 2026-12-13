@@ -10,7 +10,7 @@ One credential travels on every request:
 
 | Header | What it is | Who checks it |
 |---|---|---|
-| `Authorization: Bearer <jwt>` | Clerk session — a human operator, or automation-service's machine identity | auth-service, the only verifier (auth-design.md decision 21), which this service asks per request; then forwarded verbatim to st-gateway (queue priority) and, on a contract delivery, to agent-service |
+| `Authorization: Bearer <jwt>` | Clerk session — a human operator, or automation-service's machine identity | auth-service, the only verifier (auth-design.md decision 21), which this service asks per request; then forwarded verbatim to st-gateway (queue priority) and to agent-service (the `/copy` calls: the forward of every action's answer, and the cooldown and cargo reads; the delivery record) |
 
 No SpaceTraders token passes through here. st-gateway holds the only copy and
 injects it on every upstream call (auth-design.md decision 5), so a stolen
@@ -33,14 +33,15 @@ flowchart LR
   fleet["fleet-service<br/>this service"]
   gateway["st-gateway<br/>shared rate budget"]
   st["SpaceTraders API"]
-  agent["agent-service<br/>contract history"]
+  agent["agent-service<br/>contract history,<br/>stored copy of the game state"]
 
   browser -->|"Clerk session (human)"| fleet
   autopilot -->|"Clerk M2M token (machine)"| fleet
   fleet -->|"token, per credentialed request"| center
   fleet -->|"/proxy/*, session forwarded<br/>→ interactive or background lane"| gateway
   gateway --> st
-  fleet -->|"record delivery, best effort,<br/>session forwarded"| agent
+  fleet -->|"record delivery and forward each action answer<br/>(best effort, 2 s), session forwarded"| agent
+  fleet -->|"cooldown and cargo read from the copy<br/>(never reach st-gateway)"| agent
 ```
 
 It stores nothing. There is no database, no cache, no in-memory session — a
@@ -66,7 +67,7 @@ flowchart TD
   scope -->|"auth-service unavailable"| e503
   session --> route["tsoa route + body validation"]
   scope --> route
-  route --> upstream["st-gateway /proxy"]
+  route --> upstream["st-gateway /proxy<br/>(cooldown and cargo: agent-service /copy/ships)"]
   upstream -->|"2xx JSON"| ok["200, body passed through"]
   upstream -->|"game error"| passthru["upstream status,<br/>upstream message"]
   upstream -->|"non-JSON 2xx"| e502["502"]
@@ -129,7 +130,7 @@ value it was started with, and `docker compose up --build`.
 |---|---|---|
 | `PORT` | `3001` | HTTP port. Must be a positive integer; the process refuses to start otherwise |
 | `ST_GATEWAY_URL` | `http://localhost:3002` | st-gateway base URL; every SpaceTraders call goes to its `/proxy` path |
-| `AGENT_SERVICE_URL` | `http://localhost:8080/api/agent/v1` | agent-service base URL, used to record contract deliveries |
+| `AGENT_SERVICE_URL` | `http://localhost:8080/api/agent/v1` | agent-service base URL, used to record contract deliveries, to forward every action's answer to the stored copy, and to read cooldown and cargo from it (meta#297) |
 | `CORS_ALLOWED_ORIGIN` | `http://localhost:3000` | Frontend origin allowed to call this service |
 | `UPSTREAM_TIMEOUT_MS` | `30000` | Deadline for every outbound call. Must be a positive integer |
 | `AUTOMATION_SERVICE_URL` | `http://localhost:3003/api/automation/v1` | automation-service base URL, asked before a hand action on a ship (see "Autopilot gate"). Logged at startup |
@@ -153,8 +154,8 @@ that session by the gateway itself; nothing a caller declares can change it.
 | `POST` | `/ships/{shipSymbol}/refuel` | `fleet:control` | optional `{ units?, fromCargo? }` |
 | `POST` | `/ships/{shipSymbol}/transfer` | `fleet:control` | `{ shipSymbol, tradeSymbol, units }` |
 | `PATCH` | `/ships/{shipSymbol}/nav` | `fleet:control` | `{ flightMode }` — `CRUISE`/`BURN`/`DRIFT`/`STEALTH` |
-| `GET` | `/ships/{shipSymbol}/cooldown` | signed-in | — |
-| `GET` | `/ships/{shipSymbol}/cargo` | signed-in | — |
+| `GET` | `/ships/{shipSymbol}/cooldown` | signed-in | — (read from the stored copy, no game request) |
+| `GET` | `/ships/{shipSymbol}/cargo` | signed-in | — (read from the stored copy, no game request) |
 | `POST` | `/contracts/{contractId}/deliver` | `fleet:control` | `{ shipSymbol, tradeSymbol, units }` |
 
 `GET /health` and `GET /api/fleet/health` need no auth, ignore any
@@ -195,6 +196,8 @@ sequenceDiagram
   C->>F: POST /contracts/{id}/deliver
   F->>G: POST /my/contracts/{id}/deliver
   G-->>F: 200 delivery result
+  F->>A: POST /copy/apply (2 s cap, no retry)
+  A-->>F: 204, or an error that is only logged
   F->>A: POST /contracts/{id}/deliveries
   alt agent-service answers
     A-->>F: 200
@@ -203,6 +206,13 @@ sequenceDiagram
   end
   F-->>C: 200 delivery result
 ```
+
+The forward to `/copy/apply` (meta#297) is the same kind of call: it follows every
+2xx action answer, is never retried (a transfer's receiving side is a delta), and
+never changes the caller's answer. A blackholed agent-service adds up to 2 s to
+every action (no circuit breaker, by design). agent-service must be deployed
+before this image: until it is, the forward answers 404 and is logged, and
+cooldown and cargo answer 404.
 
 The cargo is gone from the ship either way — there is nothing to roll back, and
 losing a history row should not report a successful gameplay action as failed.
@@ -226,8 +236,9 @@ Validation failures add `error.fields`.
 | `403` | Valid session without `fleet:control` on a mutating route |
 | `4xx`/`5xx` from st-gateway | Relayed with its own status and message, and with its `Retry-After` / `X-RateLimit-*` headers. That covers the game's refusals, `429` when the shared rate budget is spent, and `503 SpaceTraders credential not configured` when auth-service holds no agent token |
 | `404` | Unknown route |
-| `502` | st-gateway answered 2xx with something that is not JSON |
-| `504` | st-gateway unreachable, or slower than `UPSTREAM_TIMEOUT_MS` |
+| `4xx`/`5xx` from agent-service on cooldown and cargo | Relayed with its own status and message (its 401, 403, 404, and 503 while no copy exists) and with its `Retry-After` |
+| `502` | st-gateway, or agent-service on cooldown and cargo, answered 2xx with something that is not JSON, or answered a ship without the field asked for |
+| `504` | st-gateway, or agent-service on cooldown and cargo, unreachable or slower than `UPSTREAM_TIMEOUT_MS` |
 | `503` `the authentication service could not process this request` | auth-service could not answer; nothing was attempted |
 | `500` | A genuine fault here — logged with a stack; nothing else returns it |
 

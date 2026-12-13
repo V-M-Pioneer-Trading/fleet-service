@@ -31,7 +31,13 @@ describe("introspection wiring", () => {
   beforeAll(async () => {
     center = await startStubCenter();
     gateway = await startStub(() => ({ status: 200, body: { data: { ok: true } } }));
-    agent = await startStub(() => ({ status: 500, body: { error: { message: "agent-service fell over" } } }));
+    agent = await startStub((req) =>
+      req.url.startsWith("/api/agent/v1/copy/ships/")
+        ? { status: 200, body: { cargo: { capacity: 1, units: 0, inventory: [] }, cooldown: { shipSymbol: "S-1", totalSeconds: 9, remainingSeconds: 5 } } }
+        : req.url === "/api/agent/v1/copy/apply"
+          ? { status: 204, body: "" }
+          : { status: 500, body: { error: { message: "agent-service fell over" } } }
+    );
     config.gatewayProxyUrl = gateway.url;
     config.agentServiceUrl = `${agent.url}/api/agent/v1`;
   });
@@ -127,7 +133,9 @@ describe("introspection wiring", () => {
     const res = await request(app()).get("/api/fleet/v1/ships/S-1/cooldown").set("Authorization", `Bearer ${SESSION_TOKEN}`);
 
     expect(res.status).toBe(200);
-    expect(gateway.calls).toHaveLength(1);
+    // A read is answered from the stored copy: no game request.
+    expect(gateway.calls).toHaveLength(0);
+    expect(agent.calls).toHaveLength(1);
   });
 
   // RFC 7662 makes `scope` optional, and auth-service before its #4 left the
@@ -154,7 +162,7 @@ describe("introspection wiring", () => {
 
       expect(res.status).toBe(200);
       expect(bare.calls).toHaveLength(1);
-      expect(gateway.calls).toHaveLength(1);
+      expect(gateway.calls).toHaveLength(0);
     });
 
     it("refuses a mutation with 403, not 503", async () => {
@@ -356,9 +364,11 @@ describe("introspection wiring", () => {
       const res = await deliver();
 
       expect(res.status).toBe(200);
-      expect(agent.calls).toHaveLength(1);
-      expect(agent.calls[0].url).toBe("/api/agent/v1/contracts/C-1/deliveries");
-      expect(agent.calls[0].headers.authorization).toBe(header);
+      expect(agent.calls.map((c) => c.url)).toEqual([
+        "/api/agent/v1/copy/apply",
+        "/api/agent/v1/contracts/C-1/deliveries",
+      ]);
+      for (const call of agent.calls) expect(call.headers.authorization).toBe(header);
     });
 
     it("sends it to st-gateway, agent-service and the center (as a form field) and nowhere else, logging none of it", async () => {
@@ -366,7 +376,7 @@ describe("introspection wiring", () => {
 
       // The only outbound requests this delivery made.
       expect(gateway.calls).toHaveLength(1);
-      expect(agent.calls).toHaveLength(1);
+      expect(agent.calls).toHaveLength(2);
       expect(center.calls).toHaveLength(1);
       expect(gateway.calls[0].headers.authorization).toBe(header);
       // The center gets the token in the body, never as a header or in a URL.

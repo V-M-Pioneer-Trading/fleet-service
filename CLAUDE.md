@@ -52,7 +52,8 @@ Each of these is a rule you can catch a violation of by reading a diff:
 1. **No SpaceTraders credential exists in this service.** The inbound `Authorization`
    (a verified Clerk session) is forwarded verbatim to exactly two places:
    st-gateway, so it can derive queue priority (auth-design.md decision 2), and
-   agent-service's `deliveries` call, so it can introspect the same token
+   agent-service's `deliveries` call and its `/copy` calls (the action forward and the
+   cooldown and cargo reads, meta#297), so it can introspect the same token
    (meta#80). The package also sends the bare token to auth-service in a form
    body. Anywhere else, any other `Authorization`, or any `X-Priority`, is a bug.
 2. **Logs are safe to read.** No token is ever stored, logged, or put in an
@@ -67,8 +68,10 @@ Each of these is a rule you can catch a violation of by reading a diff:
    agent-service URL in `contracts.controller.ts`. Unencoded, a `..` in a ship
    symbol steers the request at a different gateway route.
 4. **Every failure leaves the process with a signal.** Nothing swallows an error
-   silently. The one deliberate exception is `recordDelivery`, which logs and
-   continues on purpose — see the README.
+   silently. The two deliberate exceptions are `recordDelivery` and the forward to
+   the stored copy (`forwardToCopy` in `src/copy.ts`): both are best effort, log
+   and continue on purpose (the forward logs at most once a minute, and also when
+   a 2xx answer has no `data` to forward) — see the README.
 5. **Every outbound `fetch` carries `signal: AbortSignal.timeout(...)`.** Node's
    fetch has no default timeout; without one a hung upstream pins the request.
 6. **Every response body is `{ error: { message } }` or a passed-through
@@ -104,6 +107,16 @@ Each of these is a rule you can catch a violation of by reading a diff:
    must reach the JSON 404, not a 500 from the declaration).
 7. JSON 404 — `notFound()`, after every real mount, or it shadows them.
 8. Error handler — last, and the only 4-argument `app.use`.
+
+**Stored copy (meta#297)** — game state is kept by agent-service. After every 2xx
+POST or PATCH answer (all ship actions and `deliver`), `src/copy.ts` posts
+`{ method, path, body, data, receivedAt }` to `{AGENT_SERVICE_URL}/copy/apply`: awaited,
+fixed 2 s deadline, never retried (a transfer's receiving side is a delta and
+would apply twice), failures logged at most once a minute and never change the
+caller's answer. `GET /ships/{s}/cooldown` and `/cargo` read
+`{AGENT_SERVICE_URL}/copy/ships/{s}` and make no game request; agent-service's
+503 (with `Retry-After`), 404 and 401 are relayed like gateway errors. No route of
+this service reads from the game.
 
 **Contract delivery** — SpaceTraders first, agent-service second (with the
 caller's `Authorization`), always in that order. The game call is the one that can fail meaningfully; recording a delivery

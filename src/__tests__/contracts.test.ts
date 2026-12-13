@@ -20,7 +20,9 @@ describe("contracts controller: deliver", () => {
       status: 200,
       text: () => Promise.resolve(JSON.stringify({ data: { contract: { id: "abc" } } })),
     });
-    // 2nd call: agent-service internal deliveries endpoint
+    // 2nd call: agent-service's stored copy (the forward)
+    fetchMock.mockResolvedValueOnce({ ok: true, status: 204, text: () => Promise.resolve("") });
+    // 3rd call: agent-service internal deliveries endpoint
     fetchMock.mockResolvedValueOnce({
       ok: true,
       status: 200,
@@ -35,11 +37,12 @@ describe("contracts controller: deliver", () => {
 
     expect(res.status).toBe(200);
     expect(res.body).toEqual({ data: { contract: { id: "abc" } } });
-    expect(fetchMock).toHaveBeenCalledTimes(2);
+    expect(fetchMock).toHaveBeenCalledTimes(3);
     expect(fetchCalls(fetchMock)[0][0]).toContain("/my/contracts/abc/deliver");
-    expect(fetchCalls(fetchMock)[1][0]).toContain("/contracts/abc/deliveries");
+    expect(fetchCalls(fetchMock)[1][0]).toContain("/copy/apply");
+    expect(fetchCalls(fetchMock)[2][0]).toContain("/contracts/abc/deliveries");
     // Forwarded verbatim so agent-service can introspect the same token (meta#80 step 6).
-    expect(fetchCalls(fetchMock)[1][1].headers.Authorization).toBe(bearer());
+    expect(fetchCalls(fetchMock)[2][1].headers.Authorization).toBe(bearer());
   });
 
   // Same unencoded-interpolation bug as the ship symbol, on both outbound
@@ -67,6 +70,7 @@ describe("contracts controller: deliver", () => {
       status: 200,
       text: () => Promise.resolve(JSON.stringify({ data: { contract: { id: "abc" } } })),
     });
+    fetchMock.mockResolvedValueOnce({ ok: true, status: 204, text: () => Promise.resolve("") });
     fetchMock.mockRejectedValueOnce(new Error("agent-service unreachable"));
     global.fetch = fetchMock;
 

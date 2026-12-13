@@ -67,10 +67,27 @@ export async function spaceTradersRequest<T>(
   authorization: string | undefined,
   body?: unknown
 ): Promise<T> {
+  return upstreamRequest<T>("st-gateway", `${config.gatewayProxyUrl}/proxy${path}`, method, path, authorization, body);
+}
+
+/**
+ * The shared transport of every JSON call this service makes to an upstream it
+ * relays answers from (st-gateway, and agent-service's stored copy): same
+ * deadline, same error mapping, same pacing headers. `who` only names the
+ * upstream in a message.
+ */
+export async function upstreamRequest<T>(
+  who: string,
+  url: string,
+  method: string,
+  path: string,
+  authorization: string | undefined,
+  body?: unknown
+): Promise<T> {
   let res: Response;
   let text: string;
   try {
-    res = await fetch(`${config.gatewayProxyUrl}/proxy${path}`, {
+    res = await fetch(url, {
       method,
       headers: {
         ...(authorization !== undefined ? { Authorization: authorization } : {}),
@@ -83,10 +100,10 @@ export async function spaceTradersRequest<T>(
     // class of failure as one that never connected, and leaves `text` unusable.
     text = await res.text();
   } catch (err) {
-    // Unreachable gateway, DNS failure, a truncated body, or the timeout
+    // Unreachable upstream (st-gateway or agent-service), DNS failure, a truncated body, or the timeout
     // above. 504 rather than a bare 500: the fault is upstream and the caller
     // may retry.
-    throw new UpstreamError(504, `st-gateway did not answer ${method} ${path}: ${(err as Error).message}`);
+    throw new UpstreamError(504, `${who} did not answer ${method} ${path}: ${(err as Error).message}`);
   }
 
   if (!res.ok) {
@@ -101,6 +118,6 @@ export async function spaceTradersRequest<T>(
     // A 2xx whose body isn't JSON means the gateway answered with something
     // this service can't pass on — surfaced as a 502 rather than crashing the
     // request handler with a SyntaxError and reporting a generic 500.
-    throw new UpstreamError(502, `st-gateway returned a non-JSON body for ${method} ${path}`);
+    throw new UpstreamError(502, `${who} returned a non-JSON body for ${method} ${path}`);
   }
 }

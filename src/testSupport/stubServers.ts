@@ -23,7 +23,7 @@ export interface Stub {
   close(): Promise<void>;
 }
 
-type Reply = (req: Recorded) => { status: number; body: unknown };
+type Reply = (req: Recorded) => { status: number; body: unknown; headers?: Record<string, string> };
 
 export async function startStub(reply: Reply): Promise<Stub> {
   const calls: Recorded[] = [];
@@ -33,8 +33,8 @@ export async function startStub(reply: Reply): Promise<Stub> {
     req.on("end", () => {
       const recorded = { method: req.method ?? "", url: req.url ?? "", headers: req.headers, body };
       calls.push(recorded);
-      const { status, body: out } = reply(recorded);
-      res.writeHead(status, { "Content-Type": "application/json" });
+      const { status, body: out, headers } = reply(recorded);
+      res.writeHead(status, { "Content-Type": "application/json", ...headers });
       res.end(typeof out === "string" ? out : JSON.stringify(out)); // a string is sent verbatim
     });
   });

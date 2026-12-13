@@ -2,7 +2,8 @@ import { Body, Controller, Header, Path, Post, Request, Response, Route, Tags } 
 import type { Request as ExpressRequest } from "express";
 import { requireHandControl } from "../handControl";
 import { config } from "../config";
-import { contractPath, spaceTradersRequest } from "../spacetraders/client";
+import { spaceTradersAction } from "../copy";
+import { contractPath } from "../spacetraders/client";
 import { DeliverContractRequestBody, DeliverContractResponse, HandControlErrorBody } from "../spacetraders/types";
 
 @Route("contracts")
@@ -26,7 +27,10 @@ export class ContractsController extends Controller {
   ): Promise<DeliverContractResponse> {
     // Before SpaceTraders and before the delivery record: a refusal reaches neither.
     await requireHandControl(req, body.shipSymbol);
-    const result = await spaceTradersRequest<DeliverContractResponse>(
+    // spaceTradersAction: the game call, then the answer is forwarded to agent-service's stored
+    // copy (best effort, 2 s, meta#297); then the delivery is recorded below. (Not in the JSDoc
+    // above: that text is the OpenAPI description and a change would need a consumer refresh.)
+    const result = await spaceTradersAction<DeliverContractResponse>(
       "POST",
       contractPath(contractId, "deliver"),
       authorization,
@@ -42,8 +46,8 @@ export class ContractsController extends Controller {
 /**
  * `authorization` is the caller's own header, forwarded verbatim so that
  * agent-service can introspect the same token and require `fleet:control` on
- * this route (meta#80 step 6, closing meta#71). It is sent here and to
- * st-gateway and nowhere else, and it never reaches a log line: neither log
+ * this route (meta#80 step 6, closing meta#71). It is sent here, to
+ * st-gateway and on the `/copy` calls (src/copy.ts), and nowhere else, and it never reaches a log line: neither log
  * call below mentions it, and a fetch error does not carry request headers.
  */
 async function recordDelivery(
