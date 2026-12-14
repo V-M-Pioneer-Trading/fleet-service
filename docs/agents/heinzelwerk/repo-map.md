@@ -15,11 +15,11 @@ Verified against 6346b94 2026-10-29.
 - `src/testSupport/`: tokens, in-process introspector, stub servers, `createTestApp` (`:13`)
 
 ## Entry points and auth
-- All routes under `/api/fleet/v1`, mounted behind `auth.guard(fleetRequirement)`. `src/server.ts:96`
+- All routes under `/api/fleet/v1`, mounted behind `auth.guard(fleetRequirement)`, then `express.json()` (guard first: a refused request is never parsed). `src/server.ts:96`
 - Policy by HTTP method: GET = any verified session; every other method = scope `fleet:control`. HEAD counts as GET. `src/auth.ts:24-28`
 - `POST /ships/{shipSymbol}/orbit` :43, `/dock` :56, `/navigate` :69, `/extract` :83, `/extract/survey` :97, `/survey` :111, `/refuel` :124, `/transfer` :227; `PATCH /ships/{shipSymbol}/nav` :213 (all `src/controllers/ships.controller.ts`): `fleet:control`
 - `POST /contracts/{contractId}/deliver` `src/controllers/contracts.controller.ts:20`: `fleet:control`
-- `GET /ships/{shipSymbol}/cooldown` :193, `/cargo` :202 (`src/controllers/ships.controller.ts`): any verified session, no scope
+- `GET /ships/{shipSymbol}/cooldown` :193, `/cargo` :202 (`src/controllers/ships.controller.ts`): any verified session, no scope; the dashboard no longer calls them (it reads cooldown and cargo from agent-service's ships copy, meta#199), so a visitor never needs them
 - `openapi.json` has `"security": []` on all ops; auth is the mount guard, not tsoa metadata. `openapi.json:191`
 - Required env, refuses to start without: `AUTH_INTROSPECTION_URL`, `AUTH_INTROSPECTION_SECRET`. `src/server.ts:158-161`, `README.md:119-121`
 
