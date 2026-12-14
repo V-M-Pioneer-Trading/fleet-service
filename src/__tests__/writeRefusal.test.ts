@@ -26,10 +26,15 @@ const JSON_TYPE = "application/json";
 
 describe("write refusal for a caller with no valid session", () => {
   const app = createTestApp();
+  const originalFetch = global.fetch;
   let fetchMock: jest.Mock;
   beforeEach(() => {
     fetchMock = jest.fn();
     global.fetch = fetchMock;
+  });
+
+  afterEach(() => {
+    global.fetch = originalFetch;
   });
 
   it("the spec yields mutating routes", () => {

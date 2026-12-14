@@ -101,7 +101,7 @@ Each of these is a rule you can catch a violation of by reading a diff:
 4. Health routes — `ignoreCredentials()` (never `allowPublic()`: that would
    verify a stray bearer and tie health to auth-service), and before the API
    router.
-5. `/api/fleet/v1`: `auth.guard(fleetRequirement)`, then the plain router
+5. `/api/fleet/v1`: `auth.guard(fleetRequirement)`, then `express.json()` (item 2), then the plain router
    `RegisterRoutes` filled. Never `secured()` that router, and never mount it
    without the guard: `secured(app)` refuses the bare mount at startup.
 6. Swagger UI — `ignoreCredentials()` on a GET route (not `use`: a POST
