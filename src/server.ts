@@ -57,7 +57,6 @@ export function createApp(auth: ExpressAuth, verdictSource?: VerdictSource) {
   // action against SpaceTraders — none of it is meaningfully cacheable
   app.set("etag", false);
 
-  app.use(passthrough(express.json(), "parses bodies; never answers a request for a resource"));
   app.use(
     passthrough(
       cors({
@@ -93,7 +92,8 @@ export function createApp(auth: ExpressAuth, verdictSource?: VerdictSource) {
   // HEAD reaches the resolver as GET, so it is a read, as it always was here.
   const generatedRouter = express.Router();
   RegisterRoutes(generatedRouter);
-  app.use("/api/fleet/v1", auth.guard(fleetRequirement), generatedRouter);
+  // The guard is first: bodies are parsed after it, so a caller with no valid session gets the 401 and never a 400/413 about a body the service has no business reading (meta#199).
+  app.use("/api/fleet/v1", auth.guard(fleetRequirement), express.json(), generatedRouter);
 
   // Declared on GET (Express sends HEAD there too) so every other method falls
   // through to the JSON 404 below; declared with app.use, a POST would reach

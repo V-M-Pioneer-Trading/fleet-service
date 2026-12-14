@@ -93,8 +93,9 @@ Each of these is a rule you can catch a violation of by reading a diff:
 
 1. `app.set("etag", false)` — before any handler, or the health check degrades
    to a bodyless 304 for a client replaying a stale `If-None-Match`.
-2. `express.json()`, as a `passthrough()` — a malformed body must be rejected
-   before auth spends a call to auth-service on it.
+2. `express.json()` is not app-level: it sits inside the `/api/fleet/v1` mount, after the guard (item 5). A caller with
+   no valid session gets the 401 whatever the body is (meta#199); an authorized one still gets 400 for a malformed
+   body and 413 for an oversized one.
 3. `cors()`, as a `passthrough()` — must answer preflight before the guard,
    which would 401 an `OPTIONS` request that carries no `Authorization`.
 4. Health routes — `ignoreCredentials()` (never `allowPublic()`: that would
@@ -193,6 +194,7 @@ Things outside this repo depend on. Changing any of them is a coordinated change
   `{ ok, status, text }` and nothing else; the client now reads `res.headers`
   too, so each of them threw a `TypeError` that surfaced as a 500 and looked
   like a routing bug. Include `headers: new Headers()`.
+- `__tests__/writeRefusal.test.ts` builds every mutating route from the committed `openapi.json` and asserts 401 (no header, malformed or oversized body, bad token) with `global.fetch`, the counting fake of st-gateway and agent-service, never called (meta#199).
 - `__tests__/gatewayErrorConformance.test.ts` drives the shared upstream-error
   contract, one case per condition, from `testSupport/gateway-errors.json` — a
   **verbatim copy** of `meta/fixtures/gateway-errors.json`. Change meta first,
