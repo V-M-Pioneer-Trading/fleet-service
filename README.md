@@ -55,8 +55,7 @@ check applies, and that is decided by the HTTP method alone.
 
 ```mermaid
 flowchart TD
-  req["Request to /api/fleet/v1/*"] --> cors["CORS + JSON body parse"]
-  cors -->|"malformed body"| e400["400 validation"]
+  req["Request to /api/fleet/v1/*"] --> cors["CORS"]
   cors --> method{"read or mutation?"}
   method -->|"GET or HEAD"| session["active session"]
   method -->|"POST or PATCH"| scope["active session<br/>carrying fleet:control"]
@@ -65,8 +64,10 @@ flowchart TD
   scope -->|"scope missing"| e403["403"]
   session -->|"auth-service unavailable"| e503["503"]
   scope -->|"auth-service unavailable"| e503
-  session --> route["tsoa route + body validation"]
-  scope --> route
+  session --> body["JSON body parse"]
+  body -->|"malformed 400, oversized 413"| e400["400 / 413"]
+  body --> route["tsoa route + body validation"]
+  scope --> body
   route --> upstream["st-gateway /proxy<br/>(cooldown and cargo: agent-service /copy/ships)"]
   upstream -->|"2xx JSON"| ok["200, body passed through"]
   upstream -->|"game error"| passthru["upstream status,<br/>upstream message"]
