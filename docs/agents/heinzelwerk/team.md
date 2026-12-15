@@ -6,6 +6,7 @@ How heinzelwerk agents work in this repo. Mode rules (single repo vs workspace) 
 - **Backend paths**: `src/` (Express + tsoa controllers `src/controllers/`, tests `src/__tests__/`)
 - **Worktree setup** (run once in every new task worktree): `npm ci`
 - **Checks** (validator runs every one, in order; copied from CI except where marked `not in CI`, quiet flags only; a status note goes after the closing backtick, never inside the span, which must run as pasted):
+  - `actionlint` (local equivalent of the CI step, which downloads actionlint 1.7.12 into `$RUNNER_TEMP` and checks its sha256; install shellcheck first, else the local run skips the `run:` script checks (verified 2026-10-29 @ cd0b1eb: `command -v shellcheck` → not found))
   - `npm run build`
   - `npm run openapi && test -z "$(git status --porcelain -- openapi.json)"`
   - `npm run lint`
@@ -15,7 +16,7 @@ How heinzelwerk agents work in this repo. Mode rules (single repo vs workspace) 
 - **Verified against**: 6346b94 2026-10-29 (checks and every ref in this file; retro bumps it)
 - **Coding standards**: `eslint.config.mjs:1` (shared `@v-m-pioneer-trading/eslint-config` `base`), `package.json:16` lint with `--max-warnings 0`; plus `CLAUDE.md` "## Invariants" (:47)
 - **Risk areas** (validator reviews diffs touching these on Opus). Each entry is a path/glob or a described kind of change, plus why it is risky:
-  - Merge to `main` deploys to production (SSM redeploy of fleet-service): `.github/workflows/container.yml:166-185`
+  - Merge to `main` deploys to production (SSM redeploy of fleet-service): `.github/workflows/container.yml:185-241`
   - `src/auth.ts:15,27-28`: access policy is by HTTP method only (GET = any verified session, every other method = `fleet:control`); a new GET route is automatically a read
   - `src/server.ts:49-57,88-89,96,106`: auth is on the router mount, not per route, and `auth.guard` runs before `express.json()` on that mount (`src/server.ts:96`), so a visitor's malformed or oversized body answers 401, never 400/413 (meta#199); a body parser or middleware added before the guard breaks that (`src/__tests__/writeRefusal.test.ts` pins it, from the spec). `GET /health`, `/api/fleet/health`, `/api/fleet/swagger*` are unauthenticated
   - `src/server.ts:61-77`: CORS preflight answered before the guard; its `methods` list must match the router's method policy
@@ -27,7 +28,7 @@ How heinzelwerk agents work in this repo. Mode rules (single repo vs workspace) 
   - Caller `Authorization` is forwarded to st-gateway (priority lane) and agent-service only: `src/spacetraders/client.ts:76`, `src/controllers/contracts.controller.ts:63`
   - Delivery bookkeeping to agent-service is best-effort; a failure after a successful SpaceTraders deliver is swallowed: `src/controllers/contracts.controller.ts:49-90`
   - Required env `AUTH_INTROSPECTION_URL`/`AUTH_INTROSPECTION_SECRET` set by infra `docker run`; apply the infra stack before deploying an image that needs new env: `../V-M-Pioneer-Trading_infrastructure/fleet-service/main.tf:143`
-  - `openapi.json` is generated and synced to meta by CI on main: `.github/workflows/container.yml:227-235`
+  - `openapi.json` is generated and synced to meta by CI on main: `.github/workflows/container.yml:246-254`
   - infra paths: always a risk area (`../V-M-Pioneer-Trading_infrastructure/fleet-service/`)
 - **Contracts** (see team-modes **Contract changes**; validator checks every diff touching these):
   - API: `openapi.json` (generated from tsoa controllers) = backend spec, synced to meta `../meta/openapi/` · provider backend
