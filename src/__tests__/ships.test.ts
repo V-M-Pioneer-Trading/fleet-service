@@ -125,6 +125,27 @@ describe("ships controller", () => {
   });
 
   describe.each([
+    ["jump", "X1-B2-I1", { data: { nav: { systemSymbol: "X1-B2" }, cooldown: { totalSeconds: 60 }, transaction: { totalPrice: 90 }, agent: { credits: 10 } } }],
+    ["warp", "X1-B2-A1", { data: { nav: { status: "IN_TRANSIT" }, fuel: { current: 40 } } }],
+  ])("%s", (op, waypointSymbol, answer) => {
+    it("makes exactly one gateway call with the body verbatim and relays the answer unchanged", async () => {
+      mockOkFetch(answer);
+
+      const res = await request(app)
+        .post(`/api/fleet/v1/ships/TEST-1/${op}`)
+        .set("Authorization", bearer())
+        .send({ waypointSymbol });
+
+      expect(res.status).toBe(200);
+      expect(res.body).toEqual(answer);
+      const calls = fetchCalls(global.fetch).filter(([url]) => url.includes("/proxy/"));
+      expect(calls).toHaveLength(1);
+      expect(calls[0][0]).toContain(`/my/ships/TEST-1/${op}`);
+      expect(JSON.parse(calls[0][1].body)).toEqual({ waypointSymbol });
+    });
+  });
+
+  describe.each([
     ["mounts/install", "MOUNT_MINING_LASER_I"],
     ["mounts/remove", "MOUNT_MINING_LASER_I"],
     ["modules/install", "MODULE_CARGO_HOLD_I"],

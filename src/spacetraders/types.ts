@@ -169,6 +169,16 @@ export interface NavigateShipResponse {
   data?: { [key: string]: unknown; nav?: ShipNav; fuel?: ShipFuel; events?: ShipConditionEvent[] };
 }
 
+export interface JumpShipResponse {
+  [key: string]: unknown;
+  data?: { [key: string]: unknown; nav?: ShipNav; cooldown?: Cooldown; transaction?: MarketTransaction; agent?: Agent };
+}
+
+export interface WarpShipResponse {
+  [key: string]: unknown;
+  data?: { [key: string]: unknown; nav?: ShipNav; fuel?: ShipFuel };
+}
+
 export interface PatchNavResponse {
   [key: string]: unknown;
   data?: { [key: string]: unknown; nav?: ShipNav; fuel?: ShipFuel; events?: ShipConditionEvent[] };
@@ -293,6 +303,15 @@ export interface DeliverContractResponse {
 // --- request bodies (closed) ---
 
 export interface NavigateRequestBody {
+  waypointSymbol: string;
+}
+
+/** Jump and warp both take the destination waypoint: a gate waypoint, or one in another system. */
+export interface JumpRequestBody {
+  waypointSymbol: string;
+}
+
+export interface WarpRequestBody {
   waypointSymbol: string;
 }
 

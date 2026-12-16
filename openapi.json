@@ -212,31 +212,6 @@
         "type": "object",
         "additionalProperties": false
       },
-      "ExtractionYield": {
-        "properties": {
-          "symbol": {
-            "type": "string"
-          },
-          "units": {
-            "type": "number",
-            "format": "double"
-          }
-        },
-        "type": "object",
-        "additionalProperties": {}
-      },
-      "Extraction": {
-        "properties": {
-          "shipSymbol": {
-            "type": "string"
-          },
-          "yield": {
-            "$ref": "#/components/schemas/ExtractionYield"
-          }
-        },
-        "type": "object",
-        "additionalProperties": {}
-      },
       "Cooldown": {
         "properties": {
           "shipSymbol": {
@@ -259,6 +234,157 @@
           "totalSeconds",
           "remainingSeconds"
         ],
+        "type": "object",
+        "additionalProperties": {}
+      },
+      "MarketTransaction": {
+        "properties": {
+          "waypointSymbol": {
+            "type": "string"
+          },
+          "shipSymbol": {
+            "type": "string"
+          },
+          "tradeSymbol": {
+            "type": "string"
+          },
+          "type": {
+            "type": "string"
+          },
+          "units": {
+            "type": "number",
+            "format": "double"
+          },
+          "pricePerUnit": {
+            "type": "number",
+            "format": "double"
+          },
+          "totalPrice": {
+            "type": "number",
+            "format": "double"
+          },
+          "timestamp": {
+            "type": "string"
+          }
+        },
+        "type": "object",
+        "additionalProperties": {}
+      },
+      "Agent": {
+        "properties": {
+          "accountId": {
+            "type": "string"
+          },
+          "symbol": {
+            "type": "string"
+          },
+          "headquarters": {
+            "type": "string"
+          },
+          "credits": {
+            "type": "number",
+            "format": "double"
+          },
+          "startingFaction": {
+            "type": "string"
+          },
+          "shipCount": {
+            "type": "number",
+            "format": "double"
+          }
+        },
+        "type": "object",
+        "additionalProperties": {}
+      },
+      "JumpShipResponse": {
+        "properties": {
+          "data": {
+            "properties": {
+              "agent": {
+                "$ref": "#/components/schemas/Agent"
+              },
+              "transaction": {
+                "$ref": "#/components/schemas/MarketTransaction"
+              },
+              "cooldown": {
+                "$ref": "#/components/schemas/Cooldown"
+              },
+              "nav": {
+                "$ref": "#/components/schemas/ShipNav"
+              }
+            },
+            "additionalProperties": {},
+            "type": "object"
+          }
+        },
+        "type": "object",
+        "additionalProperties": {}
+      },
+      "JumpRequestBody": {
+        "description": "Jump and warp both take the destination waypoint: a gate waypoint, or one in another system.",
+        "properties": {
+          "waypointSymbol": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "waypointSymbol"
+        ],
+        "type": "object",
+        "additionalProperties": false
+      },
+      "WarpShipResponse": {
+        "properties": {
+          "data": {
+            "properties": {
+              "fuel": {
+                "$ref": "#/components/schemas/ShipFuel"
+              },
+              "nav": {
+                "$ref": "#/components/schemas/ShipNav"
+              }
+            },
+            "additionalProperties": {},
+            "type": "object"
+          }
+        },
+        "type": "object",
+        "additionalProperties": {}
+      },
+      "WarpRequestBody": {
+        "properties": {
+          "waypointSymbol": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "waypointSymbol"
+        ],
+        "type": "object",
+        "additionalProperties": false
+      },
+      "ExtractionYield": {
+        "properties": {
+          "symbol": {
+            "type": "string"
+          },
+          "units": {
+            "type": "number",
+            "format": "double"
+          }
+        },
+        "type": "object",
+        "additionalProperties": {}
+      },
+      "Extraction": {
+        "properties": {
+          "shipSymbol": {
+            "type": "string"
+          },
+          "yield": {
+            "$ref": "#/components/schemas/ExtractionYield"
+          }
+        },
         "type": "object",
         "additionalProperties": {}
       },
@@ -504,65 +630,6 @@
             },
             "additionalProperties": {},
             "type": "object"
-          }
-        },
-        "type": "object",
-        "additionalProperties": {}
-      },
-      "Agent": {
-        "properties": {
-          "accountId": {
-            "type": "string"
-          },
-          "symbol": {
-            "type": "string"
-          },
-          "headquarters": {
-            "type": "string"
-          },
-          "credits": {
-            "type": "number",
-            "format": "double"
-          },
-          "startingFaction": {
-            "type": "string"
-          },
-          "shipCount": {
-            "type": "number",
-            "format": "double"
-          }
-        },
-        "type": "object",
-        "additionalProperties": {}
-      },
-      "MarketTransaction": {
-        "properties": {
-          "waypointSymbol": {
-            "type": "string"
-          },
-          "shipSymbol": {
-            "type": "string"
-          },
-          "tradeSymbol": {
-            "type": "string"
-          },
-          "type": {
-            "type": "string"
-          },
-          "units": {
-            "type": "number",
-            "format": "double"
-          },
-          "pricePerUnit": {
-            "type": "number",
-            "format": "double"
-          },
-          "totalPrice": {
-            "type": "number",
-            "format": "double"
-          },
-          "timestamp": {
-            "type": "string"
           }
         },
         "type": "object",
@@ -1209,6 +1276,146 @@
             "application/json": {
               "schema": {
                 "$ref": "#/components/schemas/NavigateRequestBody"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/fleet/v1/ships/{shipSymbol}/jump": {
+      "post": {
+        "operationId": "Jump",
+        "responses": {
+          "200": {
+            "description": "Ok",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/JumpShipResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The ship is on autopilot: take manual control first.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HandControlErrorBody"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "The autopilot state could not be confirmed; the ship was not acted on.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HandControlErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "description": "Jump a ship in orbit at a jump gate to the gate waypoint of a connected system. Buys one antimatter at the market price.",
+        "tags": [
+          "ships"
+        ],
+        "security": [],
+        "parameters": [
+          {
+            "in": "path",
+            "name": "shipSymbol",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "Authorization",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/JumpRequestBody"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/fleet/v1/ships/{shipSymbol}/warp": {
+      "post": {
+        "operationId": "Warp",
+        "responses": {
+          "200": {
+            "description": "Ok",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WarpShipResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The ship is on autopilot: take manual control first.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HandControlErrorBody"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "The autopilot state could not be confirmed; the ship was not acted on.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HandControlErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "description": "Warp a ship in orbit, with a warp drive fitted, to a waypoint in another system. Spends fuel.",
+        "tags": [
+          "ships"
+        ],
+        "security": [],
+        "parameters": [
+          {
+            "in": "path",
+            "name": "shipSymbol",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "Authorization",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WarpRequestBody"
               }
             }
           }

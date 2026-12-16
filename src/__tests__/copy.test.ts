@@ -28,6 +28,8 @@ const ACTIONS: { name: string; method: "post" | "patch"; path: string; upstream:
   { name: "orbit", method: "post", path: "ships/SHIP-1/orbit", upstream: "/my/ships/SHIP-1/orbit" },
   { name: "dock", method: "post", path: "ships/SHIP-1/dock", upstream: "/my/ships/SHIP-1/dock" },
   { name: "navigate", method: "post", path: "ships/SHIP-1/navigate", upstream: "/my/ships/SHIP-1/navigate", body: { waypointSymbol: "X1-A1" } },
+  { name: "jump", method: "post", path: "ships/SHIP-1/jump", upstream: "/my/ships/SHIP-1/jump", body: { waypointSymbol: "X1-B2-I1" } },
+  { name: "warp", method: "post", path: "ships/SHIP-1/warp", upstream: "/my/ships/SHIP-1/warp", body: { waypointSymbol: "X1-B2-A1" } },
   { name: "patch nav", method: "patch", path: "ships/SHIP-1/nav", upstream: "/my/ships/SHIP-1/nav", body: { flightMode: "BURN" } },
   { name: "refuel", method: "post", path: "ships/SHIP-1/refuel", upstream: "/my/ships/SHIP-1/refuel", body: { units: 5 } },
   { name: "extract", method: "post", path: "ships/SHIP-1/extract", upstream: "/my/ships/SHIP-1/extract" },

@@ -12,8 +12,12 @@ import {
   ExtractRequestBody,
   ExtractResponse,
   ExtractWithSurveyResponse,
+  JumpRequestBody,
+  JumpShipResponse,
   NavigateRequestBody,
   NavigateShipResponse,
+  WarpRequestBody,
+  WarpShipResponse,
   OrbitShipResponse,
   PatchNavRequestBody,
   PatchNavResponse,
@@ -77,6 +81,34 @@ export class ShipsController extends Controller {
   ): Promise<NavigateShipResponse> {
     await requireHandControl(req, shipSymbol);
     return spaceTradersAction("POST", shipPath(shipSymbol, "navigate"), authorization, body);
+  }
+
+  /** Jump a ship in orbit at a jump gate to the gate waypoint of a connected system. Buys one antimatter at the market price. */
+  @Response<HandControlErrorBody>(409, "The ship is on autopilot: take manual control first.")
+  @Response<HandControlErrorBody>(503, "The autopilot state could not be confirmed; the ship was not acted on.")
+  @Post("{shipSymbol}/jump")
+  public async jump(
+    @Path() shipSymbol: string,
+    @Request() req: ExpressRequest,
+    @Header("Authorization") authorization: string,
+    @Body() body: JumpRequestBody,
+  ): Promise<JumpShipResponse> {
+    await requireHandControl(req, shipSymbol);
+    return spaceTradersAction("POST", shipPath(shipSymbol, "jump"), authorization, body);
+  }
+
+  /** Warp a ship in orbit, with a warp drive fitted, to a waypoint in another system. Spends fuel. */
+  @Response<HandControlErrorBody>(409, "The ship is on autopilot: take manual control first.")
+  @Response<HandControlErrorBody>(503, "The autopilot state could not be confirmed; the ship was not acted on.")
+  @Post("{shipSymbol}/warp")
+  public async warp(
+    @Path() shipSymbol: string,
+    @Request() req: ExpressRequest,
+    @Header("Authorization") authorization: string,
+    @Body() body: WarpRequestBody,
+  ): Promise<WarpShipResponse> {
+    await requireHandControl(req, shipSymbol);
+    return spaceTradersAction("POST", shipPath(shipSymbol, "warp"), authorization, body);
   }
 
   /** Extract resources at the ship's current waypoint. Optionally targets a prior survey. */

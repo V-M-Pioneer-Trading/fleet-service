@@ -17,7 +17,7 @@ Verified against 6346b94 2026-10-29.
 ## Entry points and auth
 - All routes under `/api/fleet/v1`, mounted behind `auth.guard(fleetRequirement)`, then `express.json()` (guard first: a refused request is never parsed). `src/server.ts:96`
 - Policy by HTTP method: GET = any verified session; every other method = scope `fleet:control`. HEAD counts as GET. `src/auth.ts:24-28`
-- `POST /ships/{shipSymbol}/orbit` :43, `/dock` :56, `/navigate` :69, `/extract` :83, `/extract/survey` :97, `/survey` :111, `/refuel` :124, `/transfer` :227; `PATCH /ships/{shipSymbol}/nav` :213 (all `src/controllers/ships.controller.ts`): `fleet:control`
+- `POST /ships/{shipSymbol}/orbit` :47, `/dock` :60, `/navigate` :73, `/jump` :87, `/warp` :101, `/extract` :115, `/extract/survey` :129, `/survey` :143, `/refuel` :156, `/transfer` :270; `PATCH /ships/{shipSymbol}/nav` :256 (all `src/controllers/ships.controller.ts`): `fleet:control`
 - `POST /contracts/{contractId}/deliver` `src/controllers/contracts.controller.ts:20`: `fleet:control`
 - `GET /ships/{shipSymbol}/cooldown` :193, `/cargo` :202 (`src/controllers/ships.controller.ts`): any verified session, no scope; the dashboard no longer calls them (it reads cooldown and cargo from agent-service's ships copy, meta#199), so a visitor never needs them
 - `openapi.json` has `"security": []` on all ops; auth is the mount guard, not tsoa metadata. `openapi.json:191`
@@ -32,7 +32,7 @@ Verified against 6346b94 2026-10-29.
 ## Money paths
 - Only outbound path to the game: `spaceTradersRequest` to `${ST_GATEWAY_URL}/proxy${path}`. `src/spacetraders/client.ts:64,73`
 - No local spend guard; rate budget is st-gateway's. `src/config.ts:21-23`
-- Fuel/credit moving: navigate `src/controllers/ships.controller.ts:69`; refuel (credits, optional `fromCargo`) `src/controllers/ships.controller.ts:124`, `src/spacetraders/types.ts:29-31`; flight mode `PATCH /ships/{shipSymbol}/nav` (BURN spends extra fuel) `src/controllers/ships.controller.ts:213`
+- Fuel/credit moving: navigate `src/controllers/ships.controller.ts:73`, jump (one antimatter bought, credits) `:87`, warp (fuel) `:101`; refuel (credits, optional `fromCargo`) `src/controllers/ships.controller.ts:156`, `src/spacetraders/types.ts:29-31`; flight mode `PATCH /ships/{shipSymbol}/nav` (BURN spends extra fuel) `src/controllers/ships.controller.ts:256`
 - Cargo moving, no credits: contract deliver `src/controllers/contracts.controller.ts:20-37`; ship-to-ship `POST /ships/{shipSymbol}/transfer` `src/controllers/ships.controller.ts:227`. The payout is `fulfill`, owned by agent-service. `../agent-service/src/auth.ts:35`
 - Buy/sell are deliberately in agent-service. `README.md:22-24`
 - No SpaceTraders base URL by design. `docker-compose.yml:9-11`
