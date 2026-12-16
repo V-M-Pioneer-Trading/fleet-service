@@ -65,6 +65,8 @@ const ROUTES: [string, string][] = [
   ["get", `${MOUNT}/ships/{shipSymbol}/cargo`],
   ["patch", `${MOUNT}/ships/{shipSymbol}/nav`],
   ["post", `${MOUNT}/ships/{shipSymbol}/transfer`],
+  ["post", `${MOUNT}/ships/{shipSymbol}/jettison`],
+  ["post", `${MOUNT}/ships/{shipSymbol}/negotiate/contract`],
   ["post", `${MOUNT}/contracts/{contractId}/deliver`],
 ];
 
@@ -97,7 +99,7 @@ const assertTyped = (schema: Schema | undefined, where: string): Schema => {
 };
 
 const successSchema = (method: string, route: string): Schema => {
-  const schema = spec.paths[route]?.[method]?.responses["200"]?.content?.["application/json"]?.schema;
+  const schema = (spec.paths[route]?.[method]?.responses["200"] ?? spec.paths[route]?.[method]?.responses["201"])?.content?.["application/json"]?.schema;
   if (!schema) throw new Error(`${method} ${route}: no 200 JSON body`);
   return schema;
 };
@@ -180,6 +182,8 @@ describe("openapi spec", () => {
     ],
     ["post", "ships/{shipSymbol}/extract/survey", ["data.extraction.yield.symbol", "data.cooldown.totalSeconds"]],
     ["post", "ships/{shipSymbol}/transfer", ["data.cargo.units"]],
+    ["post", "ships/{shipSymbol}/jettison", ["data.cargo.units", "data.cargo.inventory"]],
+    ["post", "ships/{shipSymbol}/negotiate/contract", ["data.contract.id", "data.contract.accepted"]],
     ["post", "contracts/{contractId}/deliver", ["data.contract.id", "data.cargo.units"]],
   ] as [string, string, string[]][])("%s %s resolves its fields as typed leaves", (method, tail, paths) => {
     for (const p of paths) expect(() => leaf(method, `${MOUNT}/${tail}`, p)).not.toThrow();

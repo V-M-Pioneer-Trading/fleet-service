@@ -156,6 +156,8 @@ that session by the gateway itself; nothing a caller declares can change it.
 | `POST` | `/ships/{shipSymbol}/survey` | `fleet:control` | — |
 | `POST` | `/ships/{shipSymbol}/refuel` | `fleet:control` | optional `{ units?, fromCargo? }` |
 | `POST` | `/ships/{shipSymbol}/transfer` | `fleet:control` | `{ shipSymbol, tradeSymbol, units }` |
+| `POST` | `/ships/{shipSymbol}/jettison` | `fleet:control` | `{ symbol, units }` (`units` ≥ 1; the goods are lost) |
+| `POST` | `/ships/{shipSymbol}/negotiate/contract` | `fleet:control` | — (answers 201 with the new contract) |
 | `PATCH` | `/ships/{shipSymbol}/nav` | `fleet:control` | `{ flightMode }` — `CRUISE`/`BURN`/`DRIFT`/`STEALTH` |
 | `GET` | `/ships/{shipSymbol}/cooldown` | signed-in | — (read from the stored copy, no game request) |
 | `GET` | `/ships/{shipSymbol}/cargo` | signed-in | — (read from the stored copy, no game request) |
@@ -171,7 +173,7 @@ matching its configured pattern.
 
 A ship the autopilot drives refuses hand actions. Before ships `orbit`, `dock`,
 `navigate`, `jump`, `warp`, `extract`, `extract/survey`, `survey`, `refuel`, `PATCH nav`,
-`transfer` (source and target ship) and contracts `deliver` (the ship in the
+`transfer` (source and target ship), `jettison`, `negotiate/contract` and contracts `deliver` (the ship in the
 body), an operator call asks automation-service
 `GET {AUTOMATION_SERVICE_URL}/autopilot/ships/{ship}/hand-control` (fixed 2 s
 timeout). automation-service owns the rule; this service only enforces it.

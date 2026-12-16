@@ -1004,6 +1004,39 @@
         "type": "object",
         "additionalProperties": false
       },
+      "JettisonResponse": {
+        "properties": {
+          "data": {
+            "properties": {
+              "cargo": {
+                "$ref": "#/components/schemas/ShipCargo"
+              }
+            },
+            "additionalProperties": {},
+            "type": "object"
+          }
+        },
+        "type": "object",
+        "additionalProperties": {}
+      },
+      "JettisonRequestBody": {
+        "properties": {
+          "symbol": {
+            "type": "string"
+          },
+          "units": {
+            "type": "integer",
+            "format": "int32",
+            "minimum": 1
+          }
+        },
+        "required": [
+          "symbol",
+          "units"
+        ],
+        "type": "object",
+        "additionalProperties": false
+      },
       "ContractTerms": {
         "properties": {
           "deadline": {
@@ -1038,6 +1071,21 @@
           },
           "deadlineToAccept": {
             "type": "string"
+          }
+        },
+        "type": "object",
+        "additionalProperties": {}
+      },
+      "NegotiateContractResponse": {
+        "properties": {
+          "data": {
+            "properties": {
+              "contract": {
+                "$ref": "#/components/schemas/Contract"
+              }
+            },
+            "additionalProperties": {},
+            "type": "object"
           }
         },
         "type": "object",
@@ -2193,6 +2241,136 @@
             }
           }
         }
+      }
+    },
+    "/api/fleet/v1/ships/{shipSymbol}/jettison": {
+      "post": {
+        "operationId": "Jettison",
+        "responses": {
+          "200": {
+            "description": "Ok",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/JettisonResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The ship is on autopilot: take manual control first.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HandControlErrorBody"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "The autopilot state could not be confirmed; the ship was not acted on.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HandControlErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "description": "Jettison cargo into space: the goods are lost. The game decides whether the ship may; nothing is checked here.",
+        "tags": [
+          "ships"
+        ],
+        "security": [],
+        "parameters": [
+          {
+            "in": "path",
+            "name": "shipSymbol",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "Authorization",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/JettisonRequestBody"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/fleet/v1/ships/{shipSymbol}/negotiate/contract": {
+      "post": {
+        "operationId": "NegotiateContract",
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NegotiateContractResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The ship is on autopilot: take manual control first.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HandControlErrorBody"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "The autopilot state could not be confirmed; the ship was not acted on.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HandControlErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "description": "Negotiate a new contract with the faction at the ship's waypoint. The game decides whether it may; nothing is checked here.",
+        "tags": [
+          "ships"
+        ],
+        "security": [],
+        "parameters": [
+          {
+            "in": "path",
+            "name": "shipSymbol",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "Authorization",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
       }
     },
     "/api/fleet/v1/contracts/{contractId}/deliver": {

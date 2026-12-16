@@ -11,7 +11,7 @@ const MOUNT = "/api/fleet/v1";
 const ok = { data: {} };
 
 /** Every gated route, with a body that passes validation. `ship` is the symbol the gate is asked about. */
-const GATED: { name: string; method: "post" | "patch"; path: string; body?: object }[] = [
+const GATED: { name: string; method: "post" | "patch"; path: string; body?: object; status?: number }[] = [
   { name: "orbit", method: "post", path: "ships/SHIP-1/orbit" },
   { name: "dock", method: "post", path: "ships/SHIP-1/dock" },
   { name: "navigate", method: "post", path: "ships/SHIP-1/navigate", body: { waypointSymbol: "X1-A1" } },
@@ -26,6 +26,8 @@ const GATED: { name: string; method: "post" | "patch"; path: string; body?: obje
   { name: "remove module", method: "post", path: "ships/SHIP-1/modules/remove", body: { symbol: "MODULE_CARGO_HOLD_I" } },
   { name: "patch nav", method: "patch", path: "ships/SHIP-1/nav", body: { flightMode: "CRUISE" } },
   { name: "transfer", method: "post", path: "ships/SHIP-1/transfer", body: { tradeSymbol: "IRON", units: 1, shipSymbol: "SHIP-2" } },
+  { name: "jettison", method: "post", path: "ships/SHIP-1/jettison", body: { symbol: "IRON_ORE", units: 2 } },
+  { name: "negotiate", method: "post", path: "ships/SHIP-1/negotiate/contract", status: 201 },
   { name: "deliver", method: "post", path: "contracts/C-1/deliver", body: { shipSymbol: "SHIP-1", tradeSymbol: "IRON", units: 1 } },
 ];
 
@@ -70,7 +72,7 @@ describe("hand-control gate on routes", () => {
     it("operator + allowed: forwarded", async () => {
       mockGateway();
       const res = await call(createTestApp(source(allow)), r);
-      expect(res.status).toBe(200);
+      expect(res.status).toBe(r.status ?? 200);
       expect(global.fetch).toHaveBeenCalled();
     });
 
@@ -78,14 +80,14 @@ describe("hand-control gate on routes", () => {
       mockGateway();
       const verdicts = source(deny);
       const res = await call(createTestApp(verdicts), r, machineBearer());
-      expect(res.status).toBe(200);
+      expect(res.status).toBe(r.status ?? 200);
       expect(verdicts).not.toHaveBeenCalled();
     });
 
     it("refused connection: forwarded", async () => {
       mockGateway();
       const res = await call(createTestApp(source({ kind: "absent" })), r);
-      expect(res.status).toBe(200);
+      expect(res.status).toBe(r.status ?? 200);
     });
 
     it("state unavailable: 503, zero gateway calls", async () => {

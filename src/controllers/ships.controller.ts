@@ -1,4 +1,4 @@
-import { Body, Controller, Get, Header, Patch, Path, Post, Request, Response, Route, Tags } from "@tsoa/runtime";
+import { Body, Controller, Get, Header, Patch, Path, Post, Request, Response, Route, SuccessResponse, Tags } from "@tsoa/runtime";
 import type { Request as ExpressRequest } from "express";
 import { requireHandControl } from "../handControl";
 import { readCopyShip, spaceTradersAction } from "../copy";
@@ -22,6 +22,9 @@ import {
   PatchNavRequestBody,
   PatchNavResponse,
   InstallModuleResponse,
+  JettisonRequestBody,
+  JettisonResponse,
+  NegotiateContractResponse,
   InstallMountResponse,
   RefuelRequestBody,
   RemoveModuleResponse,
@@ -279,5 +282,35 @@ export class ShipsController extends Controller {
     await requireHandControl(req, shipSymbol);
     await requireHandControl(req, body.shipSymbol);
     return spaceTradersAction("POST", shipPath(shipSymbol, "transfer"), authorization, body);
+  }
+
+  /** Jettison cargo into space: the goods are lost. The game decides whether the ship may; nothing is checked here. */
+  @Response<HandControlErrorBody>(409, "The ship is on autopilot: take manual control first.")
+  @Response<HandControlErrorBody>(503, "The autopilot state could not be confirmed; the ship was not acted on.")
+  @Post("{shipSymbol}/jettison")
+  public async jettison(
+    @Path() shipSymbol: string,
+    @Request() req: ExpressRequest,
+    @Header("Authorization") authorization: string,
+    @Body() body: JettisonRequestBody,
+  ): Promise<JettisonResponse> {
+    await requireHandControl(req, shipSymbol);
+    return spaceTradersAction("POST", shipPath(shipSymbol, "jettison"), authorization, body);
+  }
+
+  /** Negotiate a new contract with the faction at the ship's waypoint. The game decides whether it may; nothing is checked here. */
+  @SuccessResponse(201, "Created")
+  @Response<HandControlErrorBody>(409, "The ship is on autopilot: take manual control first.")
+  @Response<HandControlErrorBody>(503, "The autopilot state could not be confirmed; the ship was not acted on.")
+  @Post("{shipSymbol}/negotiate/contract")
+  public async negotiateContract(
+    @Path() shipSymbol: string,
+    @Request() req: ExpressRequest,
+    @Header("Authorization") authorization: string,
+  ): Promise<NegotiateContractResponse> {
+    await requireHandControl(req, shipSymbol);
+    const answer = await spaceTradersAction<NegotiateContractResponse>("POST", shipPath(shipSymbol, "negotiate/contract"), authorization);
+    this.setStatus(201);
+    return answer;
   }
 }
