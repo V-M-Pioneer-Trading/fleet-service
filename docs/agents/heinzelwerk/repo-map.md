@@ -19,7 +19,7 @@ Verified against 6346b94 2026-10-29.
 - Policy by HTTP method: GET = any verified session; every other method = scope `fleet:control`. HEAD counts as GET. `src/auth.ts:24-28`
 - `POST /ships/{shipSymbol}/orbit` :47, `/dock` :60, `/navigate` :73, `/jump` :87, `/warp` :101, `/extract` :115, `/extract/survey` :129, `/survey` :143, `/refuel` :156, `/transfer` :270; `PATCH /ships/{shipSymbol}/nav` :256 (all `src/controllers/ships.controller.ts`): `fleet:control`
 - `POST /contracts/{contractId}/deliver` `src/controllers/contracts.controller.ts:20`: `fleet:control`
-- `GET /ships/{shipSymbol}/cooldown` :193, `/cargo` :202 (`src/controllers/ships.controller.ts`): any verified session, no scope; the dashboard no longer calls them (it reads cooldown and cargo from agent-service's ships copy, meta#199), so a visitor never needs them
+- `GET /ships/{shipSymbol}/cooldown` :226, `/cargo` :242 (`src/controllers/ships.controller.ts`): any verified session, no scope; the dashboard no longer calls them (it reads cooldown and cargo from agent-service's ships copy, meta#199), so a visitor never needs them
 - `openapi.json` has `"security": []` on all ops; auth is the mount guard, not tsoa metadata. `openapi.json:191`
 - Required env, refuses to start without: `AUTH_INTROSPECTION_URL`, `AUTH_INTROSPECTION_SECRET`. `src/server.ts:158-161`, `README.md:119-121`
 
