@@ -149,6 +149,8 @@ that session by the gateway itself; nothing a caller declares can change it.
 | `POST` | `/ships/{shipSymbol}/orbit` | `fleet:control` | — |
 | `POST` | `/ships/{shipSymbol}/dock` | `fleet:control` | — |
 | `POST` | `/ships/{shipSymbol}/navigate` | `fleet:control` | `{ waypointSymbol }` |
+| `POST` | `/ships/{shipSymbol}/jump` | `fleet:control` | `{ waypointSymbol }` (the destination gate waypoint) |
+| `POST` | `/ships/{shipSymbol}/warp` | `fleet:control` | `{ waypointSymbol }` (a waypoint in another system) |
 | `POST` | `/ships/{shipSymbol}/extract` | `fleet:control` | optional `{ survey }` |
 | `POST` | `/ships/{shipSymbol}/extract/survey` | `fleet:control` | a `Survey` from `/survey` |
 | `POST` | `/ships/{shipSymbol}/survey` | `fleet:control` | — |
@@ -168,7 +170,7 @@ matching its configured pattern.
 ### Autopilot gate (meta#191)
 
 A ship the autopilot drives refuses hand actions. Before ships `orbit`, `dock`,
-`navigate`, `extract`, `extract/survey`, `survey`, `refuel`, `PATCH nav`,
+`navigate`, `jump`, `warp`, `extract`, `extract/survey`, `survey`, `refuel`, `PATCH nav`,
 `transfer` (source and target ship) and contracts `deliver` (the ship in the
 body), an operator call asks automation-service
 `GET {AUTOMATION_SERVICE_URL}/autopilot/ships/{ship}/hand-control` (fixed 2 s

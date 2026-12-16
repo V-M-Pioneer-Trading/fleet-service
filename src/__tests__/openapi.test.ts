@@ -51,6 +51,8 @@ const ROUTES: [string, string][] = [
   ["post", `${MOUNT}/ships/{shipSymbol}/orbit`],
   ["post", `${MOUNT}/ships/{shipSymbol}/dock`],
   ["post", `${MOUNT}/ships/{shipSymbol}/navigate`],
+  ["post", `${MOUNT}/ships/{shipSymbol}/jump`],
+  ["post", `${MOUNT}/ships/{shipSymbol}/warp`],
   ["post", `${MOUNT}/ships/{shipSymbol}/extract`],
   ["post", `${MOUNT}/ships/{shipSymbol}/extract/survey`],
   ["post", `${MOUNT}/ships/{shipSymbol}/survey`],
@@ -163,6 +165,12 @@ describe("openapi spec", () => {
       ["data.nav.status", "data.nav.flightMode", "data.nav.route.destination.symbol", "data.fuel.current"],
     ],
     ["post", "ships/{shipSymbol}/navigate", ["data.nav.status", "data.fuel.consumed.amount"]],
+    [
+      "post",
+      "ships/{shipSymbol}/jump",
+      ["data.nav.systemSymbol", "data.cooldown.totalSeconds", "data.transaction.totalPrice", "data.agent.credits"],
+    ],
+    ["post", "ships/{shipSymbol}/warp", ["data.nav.status", "data.fuel.current"]],
     ["post", "ships/{shipSymbol}/orbit", ["data.nav.status"]],
     ["post", "ships/{shipSymbol}/dock", ["data.nav.status"]],
     [

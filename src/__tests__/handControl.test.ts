@@ -15,6 +15,8 @@ const GATED: { name: string; method: "post" | "patch"; path: string; body?: obje
   { name: "orbit", method: "post", path: "ships/SHIP-1/orbit" },
   { name: "dock", method: "post", path: "ships/SHIP-1/dock" },
   { name: "navigate", method: "post", path: "ships/SHIP-1/navigate", body: { waypointSymbol: "X1-A1" } },
+  { name: "jump", method: "post", path: "ships/SHIP-1/jump", body: { waypointSymbol: "X1-B2-I1" } },
+  { name: "warp", method: "post", path: "ships/SHIP-1/warp", body: { waypointSymbol: "X1-B2-A1" } },
   { name: "extract", method: "post", path: "ships/SHIP-1/extract" },
   { name: "survey", method: "post", path: "ships/SHIP-1/survey" },
   { name: "refuel", method: "post", path: "ships/SHIP-1/refuel" },
