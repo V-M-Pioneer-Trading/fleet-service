@@ -24,7 +24,7 @@ const SHIP = {
 };
 
 /** Every action family, with the SpaceTraders path it sends and the body it carries. */
-const ACTIONS: { name: string; method: "post" | "patch"; path: string; upstream: string; body?: object }[] = [
+const ACTIONS: { name: string; method: "post" | "patch"; path: string; upstream: string; body?: object; status?: number }[] = [
   { name: "orbit", method: "post", path: "ships/SHIP-1/orbit", upstream: "/my/ships/SHIP-1/orbit" },
   { name: "dock", method: "post", path: "ships/SHIP-1/dock", upstream: "/my/ships/SHIP-1/dock" },
   { name: "navigate", method: "post", path: "ships/SHIP-1/navigate", upstream: "/my/ships/SHIP-1/navigate", body: { waypointSymbol: "X1-A1" } },
@@ -52,6 +52,8 @@ const ACTIONS: { name: string; method: "post" | "patch"; path: string; upstream:
     upstream: "/my/ships/SHIP-1/transfer",
     body: { tradeSymbol: "IRON_ORE", units: 1, shipSymbol: "SHIP-2" },
   },
+  { name: "jettison", method: "post", path: "ships/SHIP-1/jettison", upstream: "/my/ships/SHIP-1/jettison", body: { symbol: "IRON_ORE", units: 1 } },
+  { name: "negotiate/contract", method: "post", path: "ships/SHIP-1/negotiate/contract", upstream: "/my/ships/SHIP-1/negotiate/contract", status: 201 },
   {
     name: "deliver",
     method: "post",
@@ -103,7 +105,7 @@ describe("stored copy", () => {
       const res = await act(a);
       const after = Date.now();
 
-      expect(res.status).toBe(200);
+      expect(res.status).toBe(a.status ?? 200);
       expect(res.body).toEqual(GAME_ANSWER);
       expect(gateway.calls).toHaveLength(1);
       expect(gateway.calls[0].url).toBe(`/proxy${a.upstream}`);

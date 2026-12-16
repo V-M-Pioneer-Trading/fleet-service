@@ -145,6 +145,33 @@ describe("ships controller", () => {
     });
   });
 
+  it("jettison: one gateway call, body verbatim, answer relayed unchanged", async () => {
+    const answer = { data: { cargo: { capacity: 10, units: 1, inventory: [] } } };
+    mockOkFetch(answer);
+    const res = await request(app)
+      .post("/api/fleet/v1/ships/TEST-1/jettison")
+      .set("Authorization", bearer())
+      .send({ symbol: "IRON_ORE", units: 1 });
+    expect(res.status).toBe(200);
+    expect(res.body).toEqual(answer);
+    const calls = fetchCalls(global.fetch).filter(([url]) => url.includes("/proxy/"));
+    expect(calls).toHaveLength(1);
+    expect(calls[0][0]).toContain("/my/ships/TEST-1/jettison");
+    expect(JSON.parse(calls[0][1].body)).toEqual({ symbol: "IRON_ORE", units: 1 });
+  });
+
+  it("negotiate/contract: one gateway call with no body, the game's 201 answer relayed as a 201", async () => {
+    const answer = { data: { contract: { id: "C-9", accepted: false } } };
+    mockOkFetch(answer);
+    const res = await request(app).post("/api/fleet/v1/ships/TEST-1/negotiate/contract").set("Authorization", bearer());
+    expect(res.status).toBe(201);
+    expect(res.body).toEqual(answer);
+    const calls = fetchCalls(global.fetch).filter(([url]) => url.includes("/proxy/"));
+    expect(calls).toHaveLength(1);
+    expect(calls[0][0]).toContain("/my/ships/TEST-1/negotiate/contract");
+    expect(calls[0][1].body).toBeUndefined();
+  });
+
   describe.each([
     ["mounts/install", "MOUNT_MINING_LASER_I"],
     ["mounts/remove", "MOUNT_MINING_LASER_I"],

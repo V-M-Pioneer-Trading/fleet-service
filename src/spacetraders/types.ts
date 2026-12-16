@@ -295,6 +295,16 @@ export interface TransferCargoResponse {
   data?: { [key: string]: unknown; cargo?: ShipCargo };
 }
 
+export interface JettisonResponse {
+  [key: string]: unknown;
+  data?: { [key: string]: unknown; cargo?: ShipCargo };
+}
+
+export interface NegotiateContractResponse {
+  [key: string]: unknown;
+  data?: { [key: string]: unknown; contract?: Contract };
+}
+
 export interface DeliverContractResponse {
   [key: string]: unknown;
   data?: { [key: string]: unknown; contract?: Contract; cargo?: ShipCargo };
@@ -349,6 +359,12 @@ export interface DeliverContractRequestBody {
 
 export interface PatchNavRequestBody {
   flightMode: "DRIFT" | "STEALTH" | "CRUISE" | "BURN";
+}
+
+export interface JettisonRequestBody {
+  symbol: string;
+  /** @isInt @minimum 1 */
+  units: number;
 }
 
 export interface TransferCargoRequestBody {
