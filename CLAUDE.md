@@ -70,8 +70,8 @@ Each of these is a rule you can catch a violation of by reading a diff:
    agent-service URL in `contracts.controller.ts`. Unencoded, a `..` in a ship
    symbol steers the request at a different gateway route.
 4. **Every failure leaves the process with a signal.** Nothing swallows an error
-   silently. The two deliberate exceptions are `recordDelivery` and the forward to
-   the stored copy (`forwardToCopy` in `src/copy.ts`) and the universe forward of a scan or chart (`forwardObservation`, same file): all three are best effort, log
+   silently. The three deliberate exceptions are `recordDelivery`, the forward to
+   the stored copy (`forwardToCopy` in `src/copy.ts`), and the universe forward of a scan or chart (`forwardObservation`, same file): all three are best effort, log
    and continue on purpose (the forward logs at most once a minute, and also when
    a 2xx answer has no `data` to forward) — see the README.
 5. **Every outbound `fetch` carries `signal: AbortSignal.timeout(...)`.** Node's

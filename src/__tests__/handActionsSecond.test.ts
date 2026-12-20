@@ -176,6 +176,24 @@ describe("hand actions, second batch", () => {
     }
   });
 
+  describe.each(ACTIONS.filter((a) => a.kind !== undefined))("a 2xx answer with an empty body: $name", (action) => {
+    it("answers like an empty-bodied action, sends nothing to navigation-service", async () => {
+      const bare = await startStub(() => ({ status: 201, body: "" }));
+      config.gatewayProxyUrl = bare.url;
+      const log = jest.spyOn(console, "error").mockImplementation(() => undefined);
+      try {
+        const res = await request(app).post(`${MOUNT}/${action.path}`).set("Authorization", bearer());
+        expect(res.status).toBeLessThan(300);
+        expect(navigation.calls).toHaveLength(0);
+        expect(log.mock.calls.flat().join(" ")).toContain("no data in the answer");
+      } finally {
+        log.mockRestore();
+        config.gatewayProxyUrl = gateway.url;
+        await bare.close();
+      }
+    });
+  });
+
   it("navigation-service never answers: gives up after the fixed deadline, game's answer returned", async () => {
     const hang: Server = createServer(() => undefined);
     const seen: string[] = [];

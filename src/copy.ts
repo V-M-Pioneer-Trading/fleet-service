@@ -147,7 +147,7 @@ export async function spaceTradersObservedAction<T extends { data?: unknown }>(
   authorization: string | undefined
 ): Promise<T> {
   const result = await spaceTradersAction<T>("POST", path, authorization);
-  const data = result.data;
+  const data = (result as T | undefined)?.data;
   if (data !== undefined) {
     await forwardObservation(kind, data, new Date().toISOString(), authorization);
   }
