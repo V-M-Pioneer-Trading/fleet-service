@@ -10,7 +10,7 @@ One credential travels on every request:
 
 | Header | What it is | Who checks it |
 |---|---|---|
-| `Authorization: Bearer <jwt>` | Clerk session — a human operator, or automation-service's machine identity | auth-service, the only verifier (auth-design.md decision 21), which this service asks per request; then forwarded verbatim to st-gateway (queue priority) and to agent-service (the `/copy` calls: the forward of every action's answer, and the cooldown and cargo reads; the delivery record) |
+| `Authorization: Bearer <jwt>` | Clerk session — a human operator, or automation-service's machine identity | auth-service, the only verifier (auth-design.md decision 21), which this service asks per request; then forwarded verbatim to st-gateway (queue priority), to agent-service (the `/copy` calls: the forward of every action's answer, and the cooldown and cargo reads; the delivery record) and, for a scan or chart answer only, to navigation-service (the universe forward) |
 
 No SpaceTraders token passes through here. st-gateway holds the only copy and
 injects it on every upstream call (auth-design.md decision 5), so a stolen
@@ -132,6 +132,7 @@ value it was started with, and `docker compose up --build`.
 | `PORT` | `3001` | HTTP port. Must be a positive integer; the process refuses to start otherwise |
 | `ST_GATEWAY_URL` | `http://localhost:3002` | st-gateway base URL; every SpaceTraders call goes to its `/proxy` path |
 | `AGENT_SERVICE_URL` | `http://localhost:8080/api/agent/v1` | agent-service base URL, used to record contract deliveries, to forward every action's answer to the stored copy, and to read cooldown and cargo from it (meta#297) |
+| `NAVIGATION_SERVICE_URL` | `http://localhost:8080/api/navigation/v1` | navigation-service base URL, used only to hand it the answer of a scan or chart (meta#344). Production runs both services on one host, so the default holds there |
 | `CORS_ALLOWED_ORIGIN` | `http://localhost:3000` | Frontend origin allowed to call this service |
 | `UPSTREAM_TIMEOUT_MS` | `30000` | Deadline for every outbound call. Must be a positive integer |
 | `AUTOMATION_SERVICE_URL` | `http://localhost:3003/api/automation/v1` | automation-service base URL, asked before a hand action on a ship (see "Autopilot gate"). Logged at startup |
@@ -158,6 +159,13 @@ that session by the gateway itself; nothing a caller declares can change it.
 | `POST` | `/ships/{shipSymbol}/transfer` | `fleet:control` | `{ shipSymbol, tradeSymbol, units }` |
 | `POST` | `/ships/{shipSymbol}/jettison` | `fleet:control` | `{ symbol, units }` (`units` ≥ 1; the goods are lost) |
 | `POST` | `/ships/{shipSymbol}/negotiate/contract` | `fleet:control` | — (answers 201 with the new contract) |
+| `POST` | `/ships/{shipSymbol}/siphon` | `fleet:control` | — (needs a siphon mount and a gas processor; the game decides) |
+| `POST` | `/ships/{shipSymbol}/refine` | `fleet:control` | `{ produce }` — `IRON`, `COPPER`, `SILVER`, `GOLD`, `ALUMINUM`, `PLATINUM`, `URANITE`, `MERITIUM` or `FUEL` |
+| `POST` | `/ships/{shipSymbol}/scan/systems`, `/scan/waypoints` | `fleet:control` | — (also handed to navigation-service, see below) |
+| `POST` | `/ships/{shipSymbol}/scan/ships` | `fleet:control` | — |
+| `POST` | `/ships/{shipSymbol}/chart` | `fleet:control` | — (also handed to navigation-service, see below) |
+| `POST` | `/ships/{shipSymbol}/repair`, `/scrap` | `fleet:control` | — (at a shipyard; a scrap removes the ship) |
+| `GET` | `/ships/{shipSymbol}/repair`, `/scrap` | `fleet:control` | — (the price: one game read, so it needs the scope although it is a GET; `403` without it, before any game call; no autopilot gate) |
 | `PATCH` | `/ships/{shipSymbol}/nav` | `fleet:control` | `{ flightMode }` — `CRUISE`/`BURN`/`DRIFT`/`STEALTH` |
 | `GET` | `/ships/{shipSymbol}/cooldown` | signed-in | — (read from the stored copy, no game request) |
 | `GET` | `/ships/{shipSymbol}/cargo` | signed-in | — (read from the stored copy, no game request) |
@@ -173,7 +181,7 @@ matching its configured pattern.
 
 A ship the autopilot drives refuses hand actions. Before ships `orbit`, `dock`,
 `navigate`, `jump`, `warp`, `extract`, `extract/survey`, `survey`, `refuel`, `PATCH nav`,
-`transfer` (source and target ship), `jettison`, `negotiate/contract` and contracts `deliver` (the ship in the
+`transfer` (source and target ship), `jettison`, `negotiate/contract`, `siphon`, `refine`, `scan/*`, `chart`, `repair`, `scrap` and contracts `deliver` (the ship in the
 body), an operator call asks automation-service
 `GET {AUTOMATION_SERVICE_URL}/autopilot/ships/{ship}/hand-control` (fixed 2 s
 timeout). automation-service owns the rule; this service only enforces it.
@@ -185,6 +193,10 @@ reads are not gated.
 | `allowed: false` | **409** `{ error: { code: "ship_on_autopilot", message } }` (the message is automation-service's reason); no st-gateway call, and a refused deliver records nothing |
 | connection refused, or 404 | allowed (automation-service sends no orders); a warning at most once a minute |
 | timeout, other network error, 5xx, unreadable body | **503** `{ error: { code: "autopilot_state_unavailable", message } }`; the ship was not acted on |
+
+### Universe forward (meta#344)
+
+After a scan of systems or waypoints, or a chart, answers 2xx, this service also posts `{ kind, data, receivedAt }` to `{NAVIGATION_SERVICE_URL}/universe/observations` with the caller's `Authorization`, so the map gains from it. Best effort like the stored copy: awaited, fixed 2 s deadline, never retried, a failure logged at most once a minute and never changing the answer. No other action talks to navigation-service, and `scan/ships` has nothing to store.
 
 ### Contract delivery
 

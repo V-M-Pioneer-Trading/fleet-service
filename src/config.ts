@@ -22,6 +22,9 @@ export const config = {
   // (meta#1/meta#7) instead of hitting SpaceTraders directly.
   gatewayProxyUrl: process.env.ST_GATEWAY_URL ?? "http://localhost:3002",
   agentServiceUrl: process.env.AGENT_SERVICE_URL ?? "http://localhost:8080/api/agent/v1",
+  // Where a scan's or chart's answer is stored in the universe data (meta#344). The default is
+  // production's host networking (navigation-service on port 8080).
+  navigationServiceUrl: process.env.NAVIGATION_SERVICE_URL ?? "http://localhost:8080/api/navigation/v1",
   // Asked for a verdict before a hand action on a ship (meta#191). The default
   // is production's host networking (automation-service on port 3003).
   automationServiceUrl: process.env.AUTOMATION_SERVICE_URL ?? "http://localhost:3003/api/automation/v1",

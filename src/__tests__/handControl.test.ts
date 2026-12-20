@@ -28,6 +28,14 @@ const GATED: { name: string; method: "post" | "patch"; path: string; body?: obje
   { name: "transfer", method: "post", path: "ships/SHIP-1/transfer", body: { tradeSymbol: "IRON", units: 1, shipSymbol: "SHIP-2" } },
   { name: "jettison", method: "post", path: "ships/SHIP-1/jettison", body: { symbol: "IRON_ORE", units: 2 } },
   { name: "negotiate", method: "post", path: "ships/SHIP-1/negotiate/contract", status: 201 },
+  { name: "siphon", method: "post", path: "ships/SHIP-1/siphon" },
+  { name: "scan/systems", method: "post", path: "ships/SHIP-1/scan/systems" },
+  { name: "scan/waypoints", method: "post", path: "ships/SHIP-1/scan/waypoints" },
+  { name: "scan/ships", method: "post", path: "ships/SHIP-1/scan/ships" },
+  { name: "chart", method: "post", path: "ships/SHIP-1/chart" },
+  { name: "repair", method: "post", path: "ships/SHIP-1/repair" },
+  { name: "scrap", method: "post", path: "ships/SHIP-1/scrap" },
+  { name: "refine", method: "post", path: "ships/SHIP-1/refine", body: { produce: "IRON" } },
   { name: "deliver", method: "post", path: "contracts/C-1/deliver", body: { shipSymbol: "SHIP-1", tradeSymbol: "IRON", units: 1 } },
 ];
 
