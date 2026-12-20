@@ -1,10 +1,12 @@
 /**
  * @file The stored copy of the game state (meta#297), kept by agent-service.
  *
- * Two jobs, both calls to our own backend and never to the game:
+ * Three jobs, all calls to our own backend and never to the game:
  * - `spaceTradersAction` sends one action upstream exactly as before, then tells
  *   the copy what the game answered, so no later read has to ask the game.
  * - `readCopyShip` answers cooldown and cargo from the copy.
+ * - `spaceTradersObservedAction` is the action of a scan or a chart: after the copy, it also hands
+ *   the answer to navigation-service for the universe data (meta#344).
  */
 import { config } from "./config";
 import { spaceTradersRequest, upstreamRequest } from "./spacetraders/client";
@@ -13,21 +15,33 @@ import type { Cooldown, ShipCargo } from "./spacetraders/types";
 
 /** Deadline of the forward. Fixed: a slow copy must never hold up an action's answer for longer. */
 export const COPY_APPLY_TIMEOUT_MS = 2_000;
+/** Deadline of the universe forward. Fixed, for the same reason. */
+export const OBSERVATION_TIMEOUT_MS = 2_000;
 /** At most one log line per this long for a failed forward. Fixed. */
 export const COPY_LOG_INTERVAL_MS = 60_000;
 
-let lastLoggedAt = Number.NEGATIVE_INFINITY;
-
-const logFailure = (message: string): void => {
-  const now = Date.now();
-  if (now - lastLoggedAt < COPY_LOG_INTERVAL_MS) return;
-  lastLoggedAt = now;
-  console.error(message);
+/** One log line per interval per forward: a failing copy must not hide a failing universe forward. */
+const limitedLog = (): ((message: string) => void) & { reset(): void } => {
+  let lastLoggedAt = Number.NEGATIVE_INFINITY;
+  const log = (message: string): void => {
+    const now = Date.now();
+    if (now - lastLoggedAt < COPY_LOG_INTERVAL_MS) return;
+    lastLoggedAt = now;
+    console.error(message);
+  };
+  log.reset = () => {
+    lastLoggedAt = Number.NEGATIVE_INFINITY;
+  };
+  return log;
 };
+
+const logFailure = limitedLog();
+const logObservationFailure = limitedLog();
 
 /** Test hook: forget when the last failure was logged. */
 export const resetCopyLogLimit = (): void => {
-  lastLoggedAt = Number.NEGATIVE_INFINITY;
+  logFailure.reset();
+  logObservationFailure.reset();
 };
 
 /**
@@ -85,6 +99,57 @@ export async function spaceTradersAction<T extends { data?: unknown }>(
     logFailure(`no data in the answer to ${method} ${JSON.stringify(path)}: nothing forwarded to the copy`);
   } else {
     await forwardToCopy(method, path, body, data, receivedAt, authorization);
+  }
+  return result;
+}
+
+/** What navigation-service stores of a scan or chart answer (its `kind`). */
+export type ObservationKind = "scan-systems" | "scan-waypoints" | "chart";
+
+/**
+ * Tells navigation-service what a scan or chart answered, so the map gains from it. Same rules as
+ * {@link forwardToCopy}: never retried, never throws, a failure only costs the map an update.
+ * The caller's `Authorization` goes with it (navigation-service requires `fleet:control`).
+ */
+async function forwardObservation(
+  kind: ObservationKind,
+  data: unknown,
+  receivedAt: string,
+  authorization: string | undefined
+): Promise<void> {
+  try {
+    const res = await fetch(`${config.navigationServiceUrl}/universe/observations`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        ...(authorization !== undefined ? { Authorization: authorization } : {}),
+      },
+      body: JSON.stringify({ kind, data, receivedAt }),
+      signal: AbortSignal.timeout(OBSERVATION_TIMEOUT_MS),
+    });
+    await res.body?.cancel();
+    if (!res.ok) {
+      logObservationFailure(`navigation-service did not store the answer to ${kind}: ${String(res.status)}`);
+    }
+  } catch (err) {
+    logObservationFailure(`failed to reach navigation-service to store the answer to ${kind}: ${(err as Error).message}`);
+  }
+}
+
+/**
+ * A scan or chart: the action exactly as {@link spaceTradersAction} runs it, then the answer to
+ * navigation-service. Only the three routes that produce universe data call this (meta#344);
+ * every other action never talks to navigation-service.
+ */
+export async function spaceTradersObservedAction<T extends { data?: unknown }>(
+  kind: ObservationKind,
+  path: string,
+  authorization: string | undefined
+): Promise<T> {
+  const result = await spaceTradersAction<T>("POST", path, authorization);
+  const data = result.data;
+  if (data !== undefined) {
+    await forwardObservation(kind, data, new Date().toISOString(), authorization);
   }
   return result;
 }

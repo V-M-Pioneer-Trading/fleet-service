@@ -54,7 +54,9 @@ Each of these is a rule you can catch a violation of by reading a diff:
    st-gateway, so it can derive queue priority (auth-design.md decision 2), and
    agent-service's `deliveries` call and its `/copy` calls (the action forward and the
    cooldown and cargo reads, meta#297), so it can introspect the same token
-   (meta#80). The package also sends the bare token to auth-service in a form
+   (meta#80); and, for the answer of a scan or chart only, to navigation-service's
+   `/universe/observations` (`spaceTradersObservedAction`, meta#344), which requires
+   `fleet:control` on it. The package also sends the bare token to auth-service in a form
    body. Anywhere else, any other `Authorization`, or any `X-Priority`, is a bug.
 2. **Logs are safe to read.** No token is ever stored, logged, or put in an
    error message — grep any new `console.*` for token variables before merging.
@@ -69,7 +71,7 @@ Each of these is a rule you can catch a violation of by reading a diff:
    symbol steers the request at a different gateway route.
 4. **Every failure leaves the process with a signal.** Nothing swallows an error
    silently. The two deliberate exceptions are `recordDelivery` and the forward to
-   the stored copy (`forwardToCopy` in `src/copy.ts`): both are best effort, log
+   the stored copy (`forwardToCopy` in `src/copy.ts`) and the universe forward of a scan or chart (`forwardObservation`, same file): all three are best effort, log
    and continue on purpose (the forward logs at most once a minute, and also when
    a 2xx answer has no `data` to forward) — see the README.
 5. **Every outbound `fetch` carries `signal: AbortSignal.timeout(...)`.** Node's
@@ -118,6 +120,8 @@ caller's answer. `GET /ships/{s}/cooldown` and `/cargo` read
 `{AGENT_SERVICE_URL}/copy/ships/{s}` and make no game request; agent-service's
 503 (with `Retry-After`), 404 and 401 are relayed like gateway errors. No route of
 this service reads from the game.
+
+**Universe forward (meta#344)** — only `scan/systems`, `scan/waypoints` and `chart` call `spaceTradersObservedAction`: the action as above (game call, copy forward), then `POST {NAVIGATION_SERVICE_URL}/universe/observations` with `{ kind, data, receivedAt }` and the caller's `Authorization`. Awaited, fixed 2 s deadline (`OBSERVATION_TIMEOUT_MS`), never retried, own once-a-minute log line, never changes the answer. Never inside `spaceTradersAction`: every other action sends navigation-service nothing. `GET .../repair` and `.../scrap` are game reads that answer 403 without `fleet:control` (`requireFleetControl`) before any game call; the GET tier alone would let any session spend the shared budget.
 
 **Contract delivery** — SpaceTraders first, agent-service second (with the
 caller's `Authorization`), always in that order. The game call is the one that can fail meaningfully; recording a delivery
@@ -202,7 +206,7 @@ Things outside this repo depend on. Changing any of them is a coordinated change
   the case rather than being skipped, so a copy that falls behind says so
   instead of quietly checking less. `resolveJsonModule` puts the fixture in
   `dist/` beside the compiled tests; nothing at runtime imports it.
-- Suite is currently 10 files / 173 tests and has no known flakes; it was run 5×
+- Suite is currently 13 files / 413 tests and has no known flakes; it was run 5×
   clean at the last change. If you see an intermittent failure, suspect an
   unrestored `fetch` mock first.
 - No test reaches beyond localhost. If a new test would, mock `fetch` or use a

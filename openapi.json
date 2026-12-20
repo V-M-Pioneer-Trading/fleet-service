@@ -1091,6 +1091,342 @@
         "type": "object",
         "additionalProperties": {}
       },
+      "SiphonResponse": {
+        "properties": {
+          "data": {
+            "properties": {
+              "events": {
+                "items": {
+                  "$ref": "#/components/schemas/ShipConditionEvent"
+                },
+                "type": "array"
+              },
+              "cargo": {
+                "$ref": "#/components/schemas/ShipCargo"
+              },
+              "cooldown": {
+                "$ref": "#/components/schemas/Cooldown"
+              },
+              "siphon": {
+                "properties": {
+                  "yield": {
+                    "$ref": "#/components/schemas/ExtractionYield"
+                  },
+                  "shipSymbol": {
+                    "type": "string"
+                  }
+                },
+                "additionalProperties": {},
+                "type": "object"
+              }
+            },
+            "additionalProperties": {},
+            "type": "object"
+          }
+        },
+        "type": "object",
+        "additionalProperties": {}
+      },
+      "RefineResponse": {
+        "properties": {
+          "data": {
+            "properties": {
+              "consumed": {
+                "items": {
+                  "properties": {
+                    "units": {
+                      "type": "number",
+                      "format": "double"
+                    },
+                    "tradeSymbol": {
+                      "type": "string"
+                    }
+                  },
+                  "additionalProperties": {},
+                  "type": "object"
+                },
+                "type": "array"
+              },
+              "produced": {
+                "items": {
+                  "properties": {
+                    "units": {
+                      "type": "number",
+                      "format": "double"
+                    },
+                    "tradeSymbol": {
+                      "type": "string"
+                    }
+                  },
+                  "additionalProperties": {},
+                  "type": "object"
+                },
+                "type": "array"
+              },
+              "cooldown": {
+                "$ref": "#/components/schemas/Cooldown"
+              },
+              "cargo": {
+                "$ref": "#/components/schemas/ShipCargo"
+              }
+            },
+            "additionalProperties": {},
+            "type": "object"
+          }
+        },
+        "type": "object",
+        "additionalProperties": {}
+      },
+      "RefineRequestBody": {
+        "properties": {
+          "produce": {
+            "type": "string",
+            "enum": [
+              "IRON",
+              "COPPER",
+              "SILVER",
+              "GOLD",
+              "ALUMINUM",
+              "PLATINUM",
+              "URANITE",
+              "MERITIUM",
+              "FUEL"
+            ]
+          }
+        },
+        "required": [
+          "produce"
+        ],
+        "type": "object",
+        "additionalProperties": false
+      },
+      "ScannedSystem": {
+        "properties": {
+          "symbol": {
+            "type": "string"
+          },
+          "type": {
+            "type": "string"
+          },
+          "x": {
+            "type": "number",
+            "format": "double"
+          },
+          "y": {
+            "type": "number",
+            "format": "double"
+          }
+        },
+        "type": "object",
+        "additionalProperties": {}
+      },
+      "ScanSystemsResponse": {
+        "properties": {
+          "data": {
+            "properties": {
+              "systems": {
+                "items": {
+                  "$ref": "#/components/schemas/ScannedSystem"
+                },
+                "type": "array"
+              },
+              "cooldown": {
+                "$ref": "#/components/schemas/Cooldown"
+              }
+            },
+            "additionalProperties": {},
+            "type": "object"
+          }
+        },
+        "type": "object",
+        "additionalProperties": {}
+      },
+      "ScannedWaypoint": {
+        "properties": {
+          "symbol": {
+            "type": "string"
+          },
+          "type": {
+            "type": "string"
+          },
+          "systemSymbol": {
+            "type": "string"
+          },
+          "x": {
+            "type": "number",
+            "format": "double"
+          },
+          "y": {
+            "type": "number",
+            "format": "double"
+          }
+        },
+        "type": "object",
+        "additionalProperties": {}
+      },
+      "ScanWaypointsResponse": {
+        "properties": {
+          "data": {
+            "properties": {
+              "waypoints": {
+                "items": {
+                  "$ref": "#/components/schemas/ScannedWaypoint"
+                },
+                "type": "array"
+              },
+              "cooldown": {
+                "$ref": "#/components/schemas/Cooldown"
+              }
+            },
+            "additionalProperties": {},
+            "type": "object"
+          }
+        },
+        "type": "object",
+        "additionalProperties": {}
+      },
+      "ScannedShip": {
+        "properties": {
+          "symbol": {
+            "type": "string"
+          }
+        },
+        "type": "object",
+        "additionalProperties": {}
+      },
+      "ScanShipsResponse": {
+        "properties": {
+          "data": {
+            "properties": {
+              "ships": {
+                "items": {
+                  "$ref": "#/components/schemas/ScannedShip"
+                },
+                "type": "array"
+              },
+              "cooldown": {
+                "$ref": "#/components/schemas/Cooldown"
+              }
+            },
+            "additionalProperties": {},
+            "type": "object"
+          }
+        },
+        "type": "object",
+        "additionalProperties": {}
+      },
+      "ChartResponse": {
+        "properties": {
+          "data": {
+            "properties": {
+              "agent": {
+                "$ref": "#/components/schemas/Agent"
+              },
+              "transaction": {
+                "$ref": "#/components/schemas/MarketTransaction"
+              },
+              "waypoint": {
+                "$ref": "#/components/schemas/ScannedWaypoint"
+              },
+              "chart": {
+                "properties": {
+                  "waypointSymbol": {
+                    "type": "string"
+                  }
+                },
+                "additionalProperties": {},
+                "type": "object"
+              }
+            },
+            "additionalProperties": {},
+            "type": "object"
+          }
+        },
+        "type": "object",
+        "additionalProperties": {}
+      },
+      "RepairResponse": {
+        "properties": {
+          "data": {
+            "properties": {
+              "transaction": {
+                "$ref": "#/components/schemas/MarketTransaction"
+              },
+              "ship": {
+                "properties": {
+                  "symbol": {
+                    "type": "string"
+                  }
+                },
+                "additionalProperties": {},
+                "type": "object"
+              },
+              "agent": {
+                "$ref": "#/components/schemas/Agent"
+              }
+            },
+            "additionalProperties": {},
+            "type": "object"
+          }
+        },
+        "type": "object",
+        "additionalProperties": {}
+      },
+      "ScrapResponse": {
+        "properties": {
+          "data": {
+            "properties": {
+              "transaction": {
+                "$ref": "#/components/schemas/MarketTransaction"
+              },
+              "agent": {
+                "$ref": "#/components/schemas/Agent"
+              }
+            },
+            "additionalProperties": {},
+            "type": "object"
+          }
+        },
+        "type": "object",
+        "additionalProperties": {}
+      },
+      "ShipPriceResponse": {
+        "description": "What the game would charge (repair) or pay (scrap) now. A read of the game, so the route needs `fleet:control`.",
+        "properties": {
+          "data": {
+            "properties": {
+              "transaction": {
+                "$ref": "#/components/schemas/MarketTransaction"
+              }
+            },
+            "additionalProperties": {},
+            "type": "object"
+          }
+        },
+        "type": "object",
+        "additionalProperties": {}
+      },
+      "ScopeErrorBody": {
+        "description": "The refusal of a game read that needs `fleet:control` and was asked without it (403).",
+        "properties": {
+          "error": {
+            "properties": {
+              "message": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "message"
+            ],
+            "type": "object"
+          }
+        },
+        "required": [
+          "error"
+        ],
+        "type": "object",
+        "additionalProperties": false
+      },
       "DeliverContractResponse": {
         "properties": {
           "data": {
@@ -2349,6 +2685,592 @@
           }
         },
         "description": "Negotiate a new contract with the faction at the ship's waypoint. The game decides whether it may; nothing is checked here.",
+        "tags": [
+          "ships"
+        ],
+        "security": [],
+        "parameters": [
+          {
+            "in": "path",
+            "name": "shipSymbol",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "Authorization",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/api/fleet/v1/ships/{shipSymbol}/siphon": {
+      "post": {
+        "operationId": "Siphon",
+        "responses": {
+          "200": {
+            "description": "Ok",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SiphonResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The ship is on autopilot: take manual control first.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HandControlErrorBody"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "The autopilot state could not be confirmed; the ship was not acted on.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HandControlErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "description": "Siphon gas at a gas giant: needs a siphon mount and a gas processor. The game decides; nothing is checked here.",
+        "tags": [
+          "ships"
+        ],
+        "security": [],
+        "parameters": [
+          {
+            "in": "path",
+            "name": "shipSymbol",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "Authorization",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/api/fleet/v1/ships/{shipSymbol}/refine": {
+      "post": {
+        "operationId": "Refine",
+        "responses": {
+          "200": {
+            "description": "Ok",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RefineResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The ship is on autopilot: take manual control first.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HandControlErrorBody"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "The autopilot state could not be confirmed; the ship was not acted on.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HandControlErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "description": "Refine cargo into the chosen product: needs a refinery module. The game decides whether the hold has what it takes.",
+        "tags": [
+          "ships"
+        ],
+        "security": [],
+        "parameters": [
+          {
+            "in": "path",
+            "name": "shipSymbol",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "Authorization",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RefineRequestBody"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/fleet/v1/ships/{shipSymbol}/scan/systems": {
+      "post": {
+        "operationId": "ScanSystems",
+        "responses": {
+          "200": {
+            "description": "Ok",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ScanSystemsResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The ship is on autopilot: take manual control first.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HandControlErrorBody"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "The autopilot state could not be confirmed; the ship was not acted on.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HandControlErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "description": "Scan for systems: needs a sensor array. The answer also goes into the stored universe data.",
+        "tags": [
+          "ships"
+        ],
+        "security": [],
+        "parameters": [
+          {
+            "in": "path",
+            "name": "shipSymbol",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "Authorization",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/api/fleet/v1/ships/{shipSymbol}/scan/waypoints": {
+      "post": {
+        "operationId": "ScanWaypoints",
+        "responses": {
+          "200": {
+            "description": "Ok",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ScanWaypointsResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The ship is on autopilot: take manual control first.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HandControlErrorBody"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "The autopilot state could not be confirmed; the ship was not acted on.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HandControlErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "description": "Scan for waypoints: needs a sensor array. The answer also goes into the stored universe data.",
+        "tags": [
+          "ships"
+        ],
+        "security": [],
+        "parameters": [
+          {
+            "in": "path",
+            "name": "shipSymbol",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "Authorization",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/api/fleet/v1/ships/{shipSymbol}/scan/ships": {
+      "post": {
+        "operationId": "ScanShips",
+        "responses": {
+          "200": {
+            "description": "Ok",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ScanShipsResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The ship is on autopilot: take manual control first.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HandControlErrorBody"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "The autopilot state could not be confirmed; the ship was not acted on.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HandControlErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "description": "Scan for ships: needs a sensor array.",
+        "tags": [
+          "ships"
+        ],
+        "security": [],
+        "parameters": [
+          {
+            "in": "path",
+            "name": "shipSymbol",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "Authorization",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/api/fleet/v1/ships/{shipSymbol}/chart": {
+      "post": {
+        "operationId": "Chart",
+        "responses": {
+          "200": {
+            "description": "Ok",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ChartResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The ship is on autopilot: take manual control first.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HandControlErrorBody"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "The autopilot state could not be confirmed; the ship was not acted on.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HandControlErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "description": "Chart the waypoint the ship is at. The answer also goes into the stored universe data.",
+        "tags": [
+          "ships"
+        ],
+        "security": [],
+        "parameters": [
+          {
+            "in": "path",
+            "name": "shipSymbol",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "Authorization",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/api/fleet/v1/ships/{shipSymbol}/repair": {
+      "post": {
+        "operationId": "Repair",
+        "responses": {
+          "200": {
+            "description": "Ok",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RepairResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The ship is on autopilot: take manual control first.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HandControlErrorBody"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "The autopilot state could not be confirmed; the ship was not acted on.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HandControlErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "description": "Repair the ship at a shipyard; costs credits. The game decides; nothing is checked here.",
+        "tags": [
+          "ships"
+        ],
+        "security": [],
+        "parameters": [
+          {
+            "in": "path",
+            "name": "shipSymbol",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "Authorization",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      },
+      "get": {
+        "operationId": "RepairPrice",
+        "responses": {
+          "200": {
+            "description": "Ok",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ShipPriceResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The session does not carry fleet:control.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ScopeErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "description": "What repairing this ship would cost now. A read of the game, so it needs `fleet:control` like a mutation; no hand-control gate.",
+        "tags": [
+          "ships"
+        ],
+        "security": [],
+        "parameters": [
+          {
+            "in": "path",
+            "name": "shipSymbol",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "Authorization",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/api/fleet/v1/ships/{shipSymbol}/scrap": {
+      "post": {
+        "operationId": "Scrap",
+        "responses": {
+          "200": {
+            "description": "Ok",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ScrapResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The ship is on autopilot: take manual control first.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HandControlErrorBody"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "The autopilot state could not be confirmed; the ship was not acted on.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HandControlErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "description": "Scrap the ship at a shipyard: it is gone for good and the game pays out its value. The game decides; nothing is checked here.",
+        "tags": [
+          "ships"
+        ],
+        "security": [],
+        "parameters": [
+          {
+            "in": "path",
+            "name": "shipSymbol",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "Authorization",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      },
+      "get": {
+        "operationId": "ScrapPrice",
+        "responses": {
+          "200": {
+            "description": "Ok",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ShipPriceResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The session does not carry fleet:control.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ScopeErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "description": "What scrapping this ship would pay now. A read of the game, so it needs `fleet:control` like a mutation; no hand-control gate.",
         "tags": [
           "ships"
         ],

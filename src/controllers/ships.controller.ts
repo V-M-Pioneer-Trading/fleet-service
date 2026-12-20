@@ -1,8 +1,10 @@
 import { Body, Controller, Get, Header, Patch, Path, Post, Request, Response, Route, SuccessResponse, Tags } from "@tsoa/runtime";
 import type { Request as ExpressRequest } from "express";
 import { requireHandControl } from "../handControl";
-import { readCopyShip, spaceTradersAction } from "../copy";
-import { shipPath } from "../spacetraders/client";
+import { readCopyShip, spaceTradersAction, spaceTradersObservedAction } from "../copy";
+import { hasScope } from "@v-m-pioneer-trading/clerk-client";
+import { SCOPE_FLEET_CONTROL } from "../auth";
+import { shipPath, spaceTradersRequest } from "../spacetraders/client";
 import { UpstreamError } from "../spacetraders/errors";
 import {
   CargoResponse,
@@ -24,6 +26,17 @@ import {
   InstallModuleResponse,
   JettisonRequestBody,
   JettisonResponse,
+  ChartResponse,
+  RefineRequestBody,
+  RefineResponse,
+  RepairResponse,
+  ScanShipsResponse,
+  ScanSystemsResponse,
+  ScanWaypointsResponse,
+  ScrapResponse,
+  ScopeErrorBody,
+  ShipPriceResponse,
+  SiphonResponse,
   NegotiateContractResponse,
   InstallMountResponse,
   RefuelRequestBody,
@@ -36,6 +49,12 @@ import {
   TransferCargoRequestBody,
   TransferCargoResponse,
 } from "../spacetraders/types";
+
+/** A read that calls the game: any session may use a GET, so these ask for the scope themselves, before the call. */
+const requireFleetControl = (req: ExpressRequest): void => {
+  if (req.res && hasScope(req.res, SCOPE_FLEET_CONTROL)) return;
+  throw new UpstreamError(403, `This read calls the game and needs the ${SCOPE_FLEET_CONTROL} scope.`);
+};
 
 // `Authorization` on every route here is the Clerk session server.ts's auth
 // middleware already verified before a request reaches a controller method.
@@ -312,5 +331,134 @@ export class ShipsController extends Controller {
     const answer = await spaceTradersAction<NegotiateContractResponse>("POST", shipPath(shipSymbol, "negotiate/contract"), authorization);
     this.setStatus(201);
     return answer;
+  }
+
+  /** Siphon gas at a gas giant: needs a siphon mount and a gas processor. The game decides; nothing is checked here. */
+  @Response<HandControlErrorBody>(409, "The ship is on autopilot: take manual control first.")
+  @Response<HandControlErrorBody>(503, "The autopilot state could not be confirmed; the ship was not acted on.")
+  @Post("{shipSymbol}/siphon")
+  public async siphon(
+    @Path() shipSymbol: string,
+    @Request() req: ExpressRequest,
+    @Header("Authorization") authorization: string,
+  ): Promise<SiphonResponse> {
+    await requireHandControl(req, shipSymbol);
+    return spaceTradersAction("POST", shipPath(shipSymbol, "siphon"), authorization);
+  }
+
+  /** Refine cargo into the chosen product: needs a refinery module. The game decides whether the hold has what it takes. */
+  @Response<HandControlErrorBody>(409, "The ship is on autopilot: take manual control first.")
+  @Response<HandControlErrorBody>(503, "The autopilot state could not be confirmed; the ship was not acted on.")
+  @Post("{shipSymbol}/refine")
+  public async refine(
+    @Path() shipSymbol: string,
+    @Request() req: ExpressRequest,
+    @Header("Authorization") authorization: string,
+    @Body() body: RefineRequestBody,
+  ): Promise<RefineResponse> {
+    await requireHandControl(req, shipSymbol);
+    return spaceTradersAction("POST", shipPath(shipSymbol, "refine"), authorization, body);
+  }
+
+  /** Scan for systems: needs a sensor array. The answer also goes into the stored universe data. */
+  @Response<HandControlErrorBody>(409, "The ship is on autopilot: take manual control first.")
+  @Response<HandControlErrorBody>(503, "The autopilot state could not be confirmed; the ship was not acted on.")
+  @Post("{shipSymbol}/scan/systems")
+  public async scanSystems(
+    @Path() shipSymbol: string,
+    @Request() req: ExpressRequest,
+    @Header("Authorization") authorization: string,
+  ): Promise<ScanSystemsResponse> {
+    await requireHandControl(req, shipSymbol);
+    return spaceTradersObservedAction("scan-systems", shipPath(shipSymbol, "scan/systems"), authorization);
+  }
+
+  /** Scan for waypoints: needs a sensor array. The answer also goes into the stored universe data. */
+  @Response<HandControlErrorBody>(409, "The ship is on autopilot: take manual control first.")
+  @Response<HandControlErrorBody>(503, "The autopilot state could not be confirmed; the ship was not acted on.")
+  @Post("{shipSymbol}/scan/waypoints")
+  public async scanWaypoints(
+    @Path() shipSymbol: string,
+    @Request() req: ExpressRequest,
+    @Header("Authorization") authorization: string,
+  ): Promise<ScanWaypointsResponse> {
+    await requireHandControl(req, shipSymbol);
+    return spaceTradersObservedAction("scan-waypoints", shipPath(shipSymbol, "scan/waypoints"), authorization);
+  }
+
+  /** Scan for ships: needs a sensor array. */
+  @Response<HandControlErrorBody>(409, "The ship is on autopilot: take manual control first.")
+  @Response<HandControlErrorBody>(503, "The autopilot state could not be confirmed; the ship was not acted on.")
+  @Post("{shipSymbol}/scan/ships")
+  public async scanShips(
+    @Path() shipSymbol: string,
+    @Request() req: ExpressRequest,
+    @Header("Authorization") authorization: string,
+  ): Promise<ScanShipsResponse> {
+    await requireHandControl(req, shipSymbol);
+    return spaceTradersAction("POST", shipPath(shipSymbol, "scan/ships"), authorization);
+  }
+
+  /** Chart the waypoint the ship is at. The answer also goes into the stored universe data. */
+  @Response<HandControlErrorBody>(409, "The ship is on autopilot: take manual control first.")
+  @Response<HandControlErrorBody>(503, "The autopilot state could not be confirmed; the ship was not acted on.")
+  @Post("{shipSymbol}/chart")
+  public async chart(
+    @Path() shipSymbol: string,
+    @Request() req: ExpressRequest,
+    @Header("Authorization") authorization: string,
+  ): Promise<ChartResponse> {
+    await requireHandControl(req, shipSymbol);
+    return spaceTradersObservedAction("chart", shipPath(shipSymbol, "chart"), authorization);
+  }
+
+  /** Repair the ship at a shipyard; costs credits. The game decides; nothing is checked here. */
+  @Response<HandControlErrorBody>(409, "The ship is on autopilot: take manual control first.")
+  @Response<HandControlErrorBody>(503, "The autopilot state could not be confirmed; the ship was not acted on.")
+  @Post("{shipSymbol}/repair")
+  public async repair(
+    @Path() shipSymbol: string,
+    @Request() req: ExpressRequest,
+    @Header("Authorization") authorization: string,
+  ): Promise<RepairResponse> {
+    await requireHandControl(req, shipSymbol);
+    return spaceTradersAction("POST", shipPath(shipSymbol, "repair"), authorization);
+  }
+
+  /** Scrap the ship at a shipyard: it is gone for good and the game pays out its value. The game decides; nothing is checked here. */
+  @Response<HandControlErrorBody>(409, "The ship is on autopilot: take manual control first.")
+  @Response<HandControlErrorBody>(503, "The autopilot state could not be confirmed; the ship was not acted on.")
+  @Post("{shipSymbol}/scrap")
+  public async scrap(
+    @Path() shipSymbol: string,
+    @Request() req: ExpressRequest,
+    @Header("Authorization") authorization: string,
+  ): Promise<ScrapResponse> {
+    await requireHandControl(req, shipSymbol);
+    return spaceTradersAction("POST", shipPath(shipSymbol, "scrap"), authorization);
+  }
+
+  /** What repairing this ship would cost now. A read of the game, so it needs `fleet:control` like a mutation; no hand-control gate. */
+  @Response<ScopeErrorBody>(403, "The session does not carry fleet:control.")
+  @Get("{shipSymbol}/repair")
+  public async repairPrice(
+    @Path() shipSymbol: string,
+    @Request() req: ExpressRequest,
+    @Header("Authorization") authorization: string,
+  ): Promise<ShipPriceResponse> {
+    requireFleetControl(req);
+    return spaceTradersRequest("GET", shipPath(shipSymbol, "repair"), authorization);
+  }
+
+  /** What scrapping this ship would pay now. A read of the game, so it needs `fleet:control` like a mutation; no hand-control gate. */
+  @Response<ScopeErrorBody>(403, "The session does not carry fleet:control.")
+  @Get("{shipSymbol}/scrap")
+  public async scrapPrice(
+    @Path() shipSymbol: string,
+    @Request() req: ExpressRequest,
+    @Header("Authorization") authorization: string,
+  ): Promise<ShipPriceResponse> {
+    requireFleetControl(req);
+    return spaceTradersRequest("GET", shipPath(shipSymbol, "scrap"), authorization);
   }
 }

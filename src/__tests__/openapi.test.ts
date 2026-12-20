@@ -67,6 +67,16 @@ const ROUTES: [string, string][] = [
   ["post", `${MOUNT}/ships/{shipSymbol}/transfer`],
   ["post", `${MOUNT}/ships/{shipSymbol}/jettison`],
   ["post", `${MOUNT}/ships/{shipSymbol}/negotiate/contract`],
+  ["post", `${MOUNT}/ships/{shipSymbol}/siphon`],
+  ["post", `${MOUNT}/ships/{shipSymbol}/scan/systems`],
+  ["post", `${MOUNT}/ships/{shipSymbol}/scan/waypoints`],
+  ["post", `${MOUNT}/ships/{shipSymbol}/scan/ships`],
+  ["post", `${MOUNT}/ships/{shipSymbol}/chart`],
+  ["post", `${MOUNT}/ships/{shipSymbol}/repair`],
+  ["post", `${MOUNT}/ships/{shipSymbol}/scrap`],
+  ["post", `${MOUNT}/ships/{shipSymbol}/refine`],
+  ["get", `${MOUNT}/ships/{shipSymbol}/repair`],
+  ["get", `${MOUNT}/ships/{shipSymbol}/scrap`],
   ["post", `${MOUNT}/contracts/{contractId}/deliver`],
 ];
 
@@ -184,6 +194,16 @@ describe("openapi spec", () => {
     ["post", "ships/{shipSymbol}/transfer", ["data.cargo.units"]],
     ["post", "ships/{shipSymbol}/jettison", ["data.cargo.units", "data.cargo.inventory"]],
     ["post", "ships/{shipSymbol}/negotiate/contract", ["data.contract.id", "data.contract.accepted"]],
+    ["post", "ships/{shipSymbol}/siphon", ["data.siphon.yield.units", "data.cooldown.totalSeconds", "data.cargo.units"]],
+    ["post", "ships/{shipSymbol}/refine", ["data.cargo.units", "data.cooldown.totalSeconds", "data.produced[].units"]],
+    ["post", "ships/{shipSymbol}/scan/systems", ["data.cooldown.totalSeconds", "data.systems[].symbol"]],
+    ["post", "ships/{shipSymbol}/scan/waypoints", ["data.cooldown.totalSeconds", "data.waypoints[].symbol"]],
+    ["post", "ships/{shipSymbol}/scan/ships", ["data.cooldown.totalSeconds", "data.ships[].symbol"]],
+    ["post", "ships/{shipSymbol}/chart", ["data.waypoint.symbol", "data.transaction.totalPrice", "data.agent.credits"]],
+    ["post", "ships/{shipSymbol}/repair", ["data.transaction.totalPrice", "data.agent.credits", "data.ship.symbol"]],
+    ["post", "ships/{shipSymbol}/scrap", ["data.transaction.totalPrice", "data.agent.credits"]],
+    ["get", "ships/{shipSymbol}/repair", ["data.transaction.totalPrice"]],
+    ["get", "ships/{shipSymbol}/scrap", ["data.transaction.totalPrice"]],
     ["post", "contracts/{contractId}/deliver", ["data.contract.id", "data.cargo.units"]],
   ] as [string, string, string[]][])("%s %s resolves its fields as typed leaves", (method, tail, paths) => {
     for (const p of paths) expect(() => leaf(method, `${MOUNT}/${tail}`, p)).not.toThrow();

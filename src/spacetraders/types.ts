@@ -305,6 +305,92 @@ export interface NegotiateContractResponse {
   data?: { [key: string]: unknown; contract?: Contract };
 }
 
+export interface SiphonResponse {
+  [key: string]: unknown;
+  data?: {
+    [key: string]: unknown;
+    siphon?: { [key: string]: unknown; shipSymbol?: string; yield?: ExtractionYield };
+    cooldown?: Cooldown;
+    cargo?: ShipCargo;
+    events?: ShipConditionEvent[];
+  };
+}
+
+export interface RefineResponse {
+  [key: string]: unknown;
+  data?: {
+    [key: string]: unknown;
+    cargo?: ShipCargo;
+    cooldown?: Cooldown;
+    produced?: { [key: string]: unknown; tradeSymbol?: string; units?: number }[];
+    consumed?: { [key: string]: unknown; tradeSymbol?: string; units?: number }[];
+  };
+}
+
+export interface ScannedSystem {
+  [key: string]: unknown;
+  symbol?: string;
+  type?: string;
+  x?: number;
+  y?: number;
+}
+
+export interface ScannedWaypoint {
+  [key: string]: unknown;
+  symbol?: string;
+  type?: string;
+  systemSymbol?: string;
+  x?: number;
+  y?: number;
+}
+
+export interface ScannedShip {
+  [key: string]: unknown;
+  symbol?: string;
+}
+
+export interface ScanSystemsResponse {
+  [key: string]: unknown;
+  data?: { [key: string]: unknown; cooldown?: Cooldown; systems?: ScannedSystem[] };
+}
+
+export interface ScanWaypointsResponse {
+  [key: string]: unknown;
+  data?: { [key: string]: unknown; cooldown?: Cooldown; waypoints?: ScannedWaypoint[] };
+}
+
+export interface ScanShipsResponse {
+  [key: string]: unknown;
+  data?: { [key: string]: unknown; cooldown?: Cooldown; ships?: ScannedShip[] };
+}
+
+export interface ChartResponse {
+  [key: string]: unknown;
+  data?: {
+    [key: string]: unknown;
+    chart?: { [key: string]: unknown; waypointSymbol?: string };
+    waypoint?: ScannedWaypoint;
+    transaction?: MarketTransaction;
+    agent?: Agent;
+  };
+}
+
+export interface RepairResponse {
+  [key: string]: unknown;
+  data?: { [key: string]: unknown; agent?: Agent; ship?: { [key: string]: unknown; symbol?: string }; transaction?: MarketTransaction };
+}
+
+export interface ScrapResponse {
+  [key: string]: unknown;
+  data?: { [key: string]: unknown; agent?: Agent; transaction?: MarketTransaction };
+}
+
+/** What the game would charge (repair) or pay (scrap) now. A read of the game, so the route needs `fleet:control`. */
+export interface ShipPriceResponse {
+  [key: string]: unknown;
+  data?: { [key: string]: unknown; transaction?: MarketTransaction };
+}
+
 export interface DeliverContractResponse {
   [key: string]: unknown;
   data?: { [key: string]: unknown; contract?: Contract; cargo?: ShipCargo };
@@ -367,10 +453,19 @@ export interface JettisonRequestBody {
   units: number;
 }
 
+export interface RefineRequestBody {
+  produce: "IRON" | "COPPER" | "SILVER" | "GOLD" | "ALUMINUM" | "PLATINUM" | "URANITE" | "MERITIUM" | "FUEL";
+}
+
 export interface TransferCargoRequestBody {
   tradeSymbol: string;
   units: number;
   shipSymbol: string;
+}
+
+/** The refusal of a game read that needs `fleet:control` and was asked without it (403). */
+export interface ScopeErrorBody {
+  error: { message: string };
 }
 
 /** The refusal the autopilot gate answers on a gated route (409 or 503); `code` tells which. */
