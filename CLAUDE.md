@@ -27,6 +27,7 @@ it, never import from it outside `server.ts`.
 | `src/server.ts` | App construction (`secured()`), middleware order, the guard on the generated router's mount, the error contract, process bootstrap and shutdown | `config`, `auth`, `generated/routes`, `spacetraders/errors`, the introspection package |
 | `src/config.ts` | Env parsing and validation (the introspection vars are read by the package's `loadIntrospectionConfig()`) | nothing |
 | `src/handControl.ts` | The autopilot gate: `requireHandControl(req, ship)`, the verdict read from automation-service (`fetchVerdict`), the 409/503 refusal | `config`, the package's `kindOf` |
+| `src/label.ts` | The work label (meta#474): `readLabel(req)` validates the `X-Work-*` headers and returns them for the copy forward | `spacetraders/errors` |
 | `src/auth.ts` | `SCOPE_FLEET_CONTROL` and `fleetRequirement`, the per-method policy. No verification | the package's types only |
 | `src/spacetraders/client.ts` | The single outbound path to st-gateway: path encoding, `Bearer` construction, priority, timeout, and the relay of the gateway's status, message and pacing headers | `config`, `./errors` |
 | `src/spacetraders/errors.ts` | `UpstreamError` and `FORWARDED_HEADERS` — the pacing headers relayed from st-gateway, in the same order and casing it sends them | nothing |
@@ -87,7 +88,7 @@ Each of these is a rule you can catch a violation of by reading a diff:
    stay in step with what the router accepts, or a browser refuses a preflight
    for a method the server would have served.
 
-9. **Every route that acts on one ship calls `requireHandControl(req, ship)` first**, after tsoa validation and before any st-gateway call (meta#191); a transfer asks for both ships. The refusal makes no SpaceTraders request. The failure split is fixed: refused connection or 404 allows, timeout/5xx/bad body is 503. meta#196's fit parts must call it.
+9. **Every route that acts on one ship calls `requireHandControl(req, ship)` first**, after tsoa validation and before any st-gateway call (meta#191); a transfer asks for both ships. The one check ahead of it is `readLabel` on the routes that move credits: a bad work label is a 400 before the gate is asked. The refusal makes no SpaceTraders request. The failure split is fixed: refused connection or 404 allows, timeout/5xx/bad body is 503. meta#196's fit parts must call it.
 
 ## Critical sequences
 
@@ -121,6 +122,8 @@ caller's answer. `GET /ships/{s}/cooldown` and `/cargo` read
 503 (with `Retry-After`), 404 and 401 are relayed like gateway errors. No route of
 this service reads from the game.
 
+**Work label (meta#474)** — the nine routes that move credits (`refuel`, `jump`, `repair`, `scrap`, `chart`, `mounts/*`, `modules/*`) read `X-Work-Kind`, `X-Work-Cycle` and optionally `X-Work-Contract` with `readLabel`, before the hand-control check, and send them unchanged as headers on `/copy/apply` only: never in its envelope, never to st-gateway or navigation-service. The rules (1-64 printable ASCII 0x20-0x7E, sent once, kind and cycle together, contract only with them, else 400) are agent-service's and must stay identical. Every other route ignores the headers. CORS does not allow them.
+
 **Universe forward (meta#344)** — only `scan/systems`, `scan/waypoints` and `chart` call `spaceTradersObservedAction`: the action as above (game call, copy forward), then `POST {NAVIGATION_SERVICE_URL}/universe/observations` with `{ kind, data, receivedAt }` and the caller's `Authorization`. Awaited, fixed 2 s deadline (`OBSERVATION_TIMEOUT_MS`), never retried, own once-a-minute log line, never changes the answer. Never inside `spaceTradersAction`: every other action sends navigation-service nothing. `GET .../repair` and `.../scrap` are game reads that answer 403 without `fleet:control` (`requireFleetControl`) before any game call; the GET tier alone would let any session spend the shared budget.
 
 **Contract delivery** — SpaceTraders first, agent-service second (with the
@@ -150,6 +153,7 @@ Things outside this repo depend on. Changing any of them is a coordinated change
 | `fleet:control` scope string | Clerk JWT templates | Defined once in `src/auth.ts` as `SCOPE_FLEET_CONTROL` |
 | `{ error: { message } }` body (optional `code` on the gate's refusals) | command-interface error rendering | Uniform since the error-contract change; 400s add `error.fields` |
 | `POST {AGENT_SERVICE_URL}/contracts/{id}/deliveries` with `{ shipSymbol, tradeSymbol, units }` and the caller's `Authorization` | agent-service | Outbound contract this service must keep sending; agent-service requires `fleet:control` on it from meta#80 step 6 |
+| `X-Work-Kind`, `X-Work-Cycle`, `X-Work-Contract` | automation-service (sends them, meta#476), agent-service (receives them on `/copy/apply`) | Same rules and 400 as agent-service |
 | `GET {AUTOMATION_SERVICE_URL}/autopilot/ships/{ship}/hand-control` → `{ allowed, reason }` | automation-service | Outbound; the gate's only source (meta#191). Default URL matches production host networking, so no infra env |
 | `409 ship_on_autopilot` / `503 autopilot_state_unavailable` on gated routes | command-interface | `{ error: { code, message } }`; the first carries automation-service's reason |
 | `AUTH_INTROSPECTION_URL` / `AUTH_INTROSPECTION_SECRET` | infrastructure `fleet-service/main.tf` | Apply the stack before deploying an image that needs them |
@@ -206,7 +210,7 @@ Things outside this repo depend on. Changing any of them is a coordinated change
   the case rather than being skipped, so a copy that falls behind says so
   instead of quietly checking less. `resolveJsonModule` puts the fixture in
   `dist/` beside the compiled tests; nothing at runtime imports it.
-- Suite is currently 13 files / 413 tests and has no known flakes; it was run 5×
+- Suite is currently 14 files / 453 tests and has no known flakes; it was run 5×
   clean at the last change. If you see an intermittent failure, suspect an
   unrestored `fetch` mock first.
 - No test reaches beyond localhost. If a new test would, mock `fetch` or use a
@@ -214,6 +218,7 @@ Things outside this repo depend on. Changing any of them is a coordinated change
 
 ## Extending
 
+- **New ship action that moves credits**: also call `readLabel(req)` before `requireHandControl`, declare the three `@Header` parameters and pass the label to `spaceTradersAction`.
 - **New ship action**: add a method to `ShipsController`, one line calling
   `spaceTradersRequest("POST", shipPath(shipSymbol, "<action>"), ...)`. Do not
   build the path inline. Rebuild so tsoa regenerates routes and the spec, then
