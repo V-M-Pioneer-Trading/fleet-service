@@ -56,7 +56,8 @@ async function forwardToCopy(
   body: unknown,
   data: unknown,
   receivedAt: string,
-  authorization: string | undefined
+  authorization: string | undefined,
+  label: Record<string, string>
 ): Promise<void> {
   const what = `${method} ${JSON.stringify(path)}`;
   try {
@@ -65,6 +66,7 @@ async function forwardToCopy(
       headers: {
         "Content-Type": "application/json",
         ...(authorization !== undefined ? { Authorization: authorization } : {}),
+        ...label,
       },
       body: JSON.stringify({ method, path, body: body ?? null, data, receivedAt }),
       signal: AbortSignal.timeout(COPY_APPLY_TIMEOUT_MS),
@@ -82,12 +84,14 @@ async function forwardToCopy(
 /**
  * One game action (POST or PATCH): the game call, then the forward. The game
  * call is unchanged and happens once; the answer returned is the game's own.
+ * `label` (label.ts) goes with the forward to the copy only.
  */
 export async function spaceTradersAction<T extends { data?: unknown }>(
   method: "POST" | "PATCH",
   path: string,
   authorization: string | undefined,
-  body?: unknown
+  body?: unknown,
+  label: Record<string, string> = {}
 ): Promise<T> {
   const result = await spaceTradersRequest<T>(method, path, authorization, body);
   const receivedAt = new Date().toISOString();
@@ -98,7 +102,7 @@ export async function spaceTradersAction<T extends { data?: unknown }>(
     // Not expected from the game: nothing to forward, but never silent (invariant 4).
     logFailure(`no data in the answer to ${method} ${JSON.stringify(path)}: nothing forwarded to the copy`);
   } else {
-    await forwardToCopy(method, path, body, data, receivedAt, authorization);
+    await forwardToCopy(method, path, body, data, receivedAt, authorization, label);
   }
   return result;
 }
@@ -144,9 +148,10 @@ async function forwardObservation(
 export async function spaceTradersObservedAction<T extends { data?: unknown }>(
   kind: ObservationKind,
   path: string,
-  authorization: string | undefined
+  authorization: string | undefined,
+  label?: Record<string, string>
 ): Promise<T> {
-  const result = await spaceTradersAction<T>("POST", path, authorization);
+  const result = await spaceTradersAction<T>("POST", path, authorization, undefined, label);
   const data = (result as T | undefined)?.data;
   if (data !== undefined) {
     await forwardObservation(kind, data, new Date().toISOString(), authorization);
