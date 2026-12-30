@@ -13,8 +13,15 @@ import { createTestApp } from "../testSupport/createTestApp";
 import { startStub, type Stub } from "../testSupport/stubServers";
 
 const MOUNT = "/api/fleet/v1";
-const NAMES = ["x-work-kind", "x-work-cycle", "x-work-contract"];
-const FULL = { "X-Work-Kind": "contract ~!\"run\"", "X-Work-Cycle": "c".repeat(64), "X-Work-Contract": "cm 1/2%20;=," };
+const NAMES = ["x-work-kind", "x-work-cycle", "x-work-contract", "x-work-from", "x-work-to", "x-work-good"];
+const FULL = {
+  "X-Work-Kind": "contract ~!\"run\"",
+  "X-Work-Cycle": "c".repeat(64),
+  "X-Work-Contract": "cm 1/2%20;=,",
+  "X-Work-From": "X1-A1-B2 %~",
+  "X-Work-To": "t".repeat(64),
+  "X-Work-Good": "IRON_ORE",
+};
 
 const MOVES: [string, object?][] = [
   ["refuel", { units: 5 }],
@@ -93,7 +100,7 @@ describe("work label", () => {
       const res = await act(action, body, { "X-Work-Kind": "mining" });
 
       expect(res.status).toBe(400);
-      expect(res.body).toEqual({ error: { message: "X-Work-Kind and X-Work-Cycle go together, and X-Work-Contract only with them" } });
+      expect(res.body).toEqual({ error: { message: "X-Work-Kind and X-Work-Cycle go together, and the other X-Work headers only with them" } });
       expect(verdicts).not.toHaveBeenCalled();
       expect([...gateway.calls, ...agent.calls, ...navigation.calls]).toHaveLength(0);
     });
@@ -105,7 +112,13 @@ describe("work label", () => {
     expect(labelOf(agent.calls[0].headers)).toEqual(expected(label));
   });
 
-  const together = "X-Work-Kind and X-Work-Cycle go together, and X-Work-Contract only with them";
+  it.each(["X-Work-From", "X-Work-To", "X-Work-Good"])("takes %s on its own beside kind and cycle", async (name) => {
+    const label = { "X-Work-Kind": "k", "X-Work-Cycle": "c", [name]: "x" };
+    expect((await act("refuel", undefined, label)).status).toBe(200);
+    expect(labelOf(agent.calls[0].headers)).toEqual(expected(label));
+  });
+
+  const together = "X-Work-Kind and X-Work-Cycle go together, and the other X-Work headers only with them";
   const chars = (name: string) => `${name} must be 1 to 64 printable ASCII characters`;
   const ok = { "X-Work-Kind": "k", "X-Work-Cycle": "c" };
 
@@ -118,6 +131,12 @@ describe("work label", () => {
     ["a tab inside", { ...ok, "X-Work-Contract": "a\tb" }, chars("X-Work-Contract")],
     ["a non-ASCII character", { ...ok, "X-Work-Kind": "f\u00fcr" }, chars("X-Work-Kind")],
     ["a repeated header", { ...ok, "X-Work-Kind": ["a", "b"] }, "X-Work-Kind must be sent once"],
+    ["a route without a label", { "X-Work-From": "F" }, together],
+    ["a route with half a label", { "X-Work-Cycle": "c", "X-Work-Good": "G" }, together],
+    ["an empty from", { ...ok, "X-Work-From": "" }, chars("X-Work-From")],
+    ["a to of 65", { ...ok, "X-Work-To": "t".repeat(65) }, chars("X-Work-To")],
+    ["a non-ASCII good", { ...ok, "X-Work-Good": "f\u00fcr" }, chars("X-Work-Good")],
+    ["a repeated from", { ...ok, "X-Work-From": ["a", "b"] }, "X-Work-From must be sent once"],
   ])("refuses %s", async (_name, headers, message) => {
     const res = await act("refuel", { units: 5 }, headers);
 

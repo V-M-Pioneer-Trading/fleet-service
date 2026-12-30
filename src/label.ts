@@ -1,6 +1,8 @@
 /**
  * @file The work label (meta#474): what a caller says an action was for, in the
- * headers `X-Work-Kind`, `X-Work-Cycle` and optionally `X-Work-Contract`. Each
+ * headers `X-Work-Kind`, `X-Work-Cycle` and optionally `X-Work-Contract`, and
+ * the route of that work (meta#492) in `X-Work-From`, `X-Work-To` and
+ * `X-Work-Good`, each optional on its own. Each
  * is 1 to 64 printable ASCII characters (0x20-0x7E), sent once; HTTP itself
  * strips spaces at the ends. Never interpreted: the only place it goes is
  * agent-service's `/copy/apply`, as the same headers. The rules and messages
@@ -26,10 +28,11 @@ function one(req: IncomingMessage, name: string): string | null {
 export function readLabel(req: IncomingMessage): Record<string, string> {
   const kind = one(req, "X-Work-Kind");
   const cycle = one(req, "X-Work-Cycle");
-  const contract = one(req, "X-Work-Contract");
-  if (kind === null && cycle === null && contract === null) return {};
+  const optional = ["X-Work-Contract", "X-Work-From", "X-Work-To", "X-Work-Good"].map((name) => [name, one(req, name)] as const);
+  const sent = Object.fromEntries(optional.filter(([, value]) => value !== null)) as Record<string, string>;
+  if (kind === null && cycle === null && Object.keys(sent).length === 0) return {};
   if (kind === null || cycle === null) {
-    throw new UpstreamError(400, "X-Work-Kind and X-Work-Cycle go together, and X-Work-Contract only with them");
+    throw new UpstreamError(400, "X-Work-Kind and X-Work-Cycle go together, and the other X-Work headers only with them");
   }
-  return { "X-Work-Kind": kind, "X-Work-Cycle": cycle, ...(contract !== null ? { "X-Work-Contract": contract } : {}) };
+  return { "X-Work-Kind": kind, "X-Work-Cycle": cycle, ...sent };
 }

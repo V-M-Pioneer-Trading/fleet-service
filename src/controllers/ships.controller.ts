@@ -106,7 +106,7 @@ export class ShipsController extends Controller {
     return spaceTradersAction("POST", shipPath(shipSymbol, "navigate"), authorization, body);
   }
 
-  /** Jump a ship in orbit at a jump gate to the gate waypoint of a connected system. Buys one antimatter at the market price. A work label (`X-Work-Kind` with `X-Work-Cycle`, `X-Work-Contract` optional; each 1-64 printable ASCII characters 0x20-0x7E, sent once) is passed to agent-service, which stores it with the ledger entry; without one the action counts as made by hand. An invalid or half label is a 400. */
+  /** Jump a ship in orbit at a jump gate to the gate waypoint of a connected system. Buys one antimatter at the market price. A work label (`X-Work-Kind` with `X-Work-Cycle`, `X-Work-Contract` optional, and the route of the work in `X-Work-From`, `X-Work-To` and `X-Work-Good`, each optional on its own; all 1-64 printable ASCII characters 0x20-0x7E, sent once) is passed to agent-service, which stores it with the ledger entry; without one the action counts as made by hand. An invalid or half label is a 400. */
   @Response<HandControlErrorBody>(409, "The ship is on autopilot: take manual control first.")
   @Response<HandControlErrorBody>(503, "The autopilot state could not be confirmed; the ship was not acted on.")
   @Post("{shipSymbol}/jump")
@@ -118,6 +118,9 @@ export class ShipsController extends Controller {
     @Header("X-Work-Kind") _workKind?: string,
     @Header("X-Work-Cycle") _workCycle?: string,
     @Header("X-Work-Contract") _workContract?: string,
+    @Header("X-Work-From") _workFrom?: string,
+    @Header("X-Work-To") _workTo?: string,
+    @Header("X-Work-Good") _workGood?: string,
   ): Promise<JumpShipResponse> {
     const label = readLabel(req);
     await requireHandControl(req, shipSymbol);
@@ -179,7 +182,7 @@ export class ShipsController extends Controller {
     return spaceTradersAction("POST", shipPath(shipSymbol, "survey"), authorization);
   }
 
-  /** Refuel a docked ship at a waypoint with a market that sells fuel. A work label (`X-Work-Kind` with `X-Work-Cycle`, `X-Work-Contract` optional; each 1-64 printable ASCII characters 0x20-0x7E, sent once) is passed to agent-service, which stores it with the ledger entry; without one the action counts as made by hand. An invalid or half label is a 400. */
+  /** Refuel a docked ship at a waypoint with a market that sells fuel. A work label (`X-Work-Kind` with `X-Work-Cycle`, `X-Work-Contract` optional, and the route of the work in `X-Work-From`, `X-Work-To` and `X-Work-Good`, each optional on its own; all 1-64 printable ASCII characters 0x20-0x7E, sent once) is passed to agent-service, which stores it with the ledger entry; without one the action counts as made by hand. An invalid or half label is a 400. */
   @Response<HandControlErrorBody>(409, "The ship is on autopilot: take manual control first.")
   @Response<HandControlErrorBody>(503, "The autopilot state could not be confirmed; the ship was not acted on.")
   @Post("{shipSymbol}/refuel")
@@ -191,13 +194,16 @@ export class ShipsController extends Controller {
     @Header("X-Work-Kind") _workKind?: string,
     @Header("X-Work-Cycle") _workCycle?: string,
     @Header("X-Work-Contract") _workContract?: string,
+    @Header("X-Work-From") _workFrom?: string,
+    @Header("X-Work-To") _workTo?: string,
+    @Header("X-Work-Good") _workGood?: string,
   ): Promise<RefuelShipResponse> {
     const label = readLabel(req);
     await requireHandControl(req, shipSymbol);
     return spaceTradersAction("POST", shipPath(shipSymbol, "refuel"), authorization, body, label);
   }
 
-  /** Install a mount from the cargo hold. The game requires the ship docked at a waypoint with a Shipyard trait and the mount in the hold, and charges a flat fee per mount. A work label (`X-Work-Kind` with `X-Work-Cycle`, `X-Work-Contract` optional; each 1-64 printable ASCII characters 0x20-0x7E, sent once) is passed to agent-service, which stores it with the ledger entry; without one the action counts as made by hand. An invalid or half label is a 400. */
+  /** Install a mount from the cargo hold. The game requires the ship docked at a waypoint with a Shipyard trait and the mount in the hold, and charges a flat fee per mount. A work label (`X-Work-Kind` with `X-Work-Cycle`, `X-Work-Contract` optional, and the route of the work in `X-Work-From`, `X-Work-To` and `X-Work-Good`, each optional on its own; all 1-64 printable ASCII characters 0x20-0x7E, sent once) is passed to agent-service, which stores it with the ledger entry; without one the action counts as made by hand. An invalid or half label is a 400. */
   @Response<HandControlErrorBody>(409, "The ship is on autopilot: take manual control first.")
   @Response<HandControlErrorBody>(503, "The autopilot state could not be confirmed; the ship was not acted on.")
   @Post("{shipSymbol}/mounts/install")
@@ -209,13 +215,16 @@ export class ShipsController extends Controller {
     @Header("X-Work-Kind") _workKind?: string,
     @Header("X-Work-Cycle") _workCycle?: string,
     @Header("X-Work-Contract") _workContract?: string,
+    @Header("X-Work-From") _workFrom?: string,
+    @Header("X-Work-To") _workTo?: string,
+    @Header("X-Work-Good") _workGood?: string,
   ): Promise<InstallMountResponse> {
     const label = readLabel(req);
     await requireHandControl(req, shipSymbol);
     return spaceTradersAction("POST", shipPath(shipSymbol, "mounts/install"), authorization, body, label);
   }
 
-  /** Remove an installed mount to the cargo hold. The game requires the ship docked at a waypoint with a Shipyard trait, and charges a flat fee per mount. A work label (`X-Work-Kind` with `X-Work-Cycle`, `X-Work-Contract` optional; each 1-64 printable ASCII characters 0x20-0x7E, sent once) is passed to agent-service, which stores it with the ledger entry; without one the action counts as made by hand. An invalid or half label is a 400. */
+  /** Remove an installed mount to the cargo hold. The game requires the ship docked at a waypoint with a Shipyard trait, and charges a flat fee per mount. A work label (`X-Work-Kind` with `X-Work-Cycle`, `X-Work-Contract` optional, and the route of the work in `X-Work-From`, `X-Work-To` and `X-Work-Good`, each optional on its own; all 1-64 printable ASCII characters 0x20-0x7E, sent once) is passed to agent-service, which stores it with the ledger entry; without one the action counts as made by hand. An invalid or half label is a 400. */
   @Response<HandControlErrorBody>(409, "The ship is on autopilot: take manual control first.")
   @Response<HandControlErrorBody>(503, "The autopilot state could not be confirmed; the ship was not acted on.")
   @Post("{shipSymbol}/mounts/remove")
@@ -227,13 +236,16 @@ export class ShipsController extends Controller {
     @Header("X-Work-Kind") _workKind?: string,
     @Header("X-Work-Cycle") _workCycle?: string,
     @Header("X-Work-Contract") _workContract?: string,
+    @Header("X-Work-From") _workFrom?: string,
+    @Header("X-Work-To") _workTo?: string,
+    @Header("X-Work-Good") _workGood?: string,
   ): Promise<RemoveMountResponse> {
     const label = readLabel(req);
     await requireHandControl(req, shipSymbol);
     return spaceTradersAction("POST", shipPath(shipSymbol, "mounts/remove"), authorization, body, label);
   }
 
-  /** Install a module from the cargo hold ("The module must be in your cargo."). The game documents no dock or shipyard rule for modules; its fee is per slot the module occupies (Shipyard.json:39). A work label (`X-Work-Kind` with `X-Work-Cycle`, `X-Work-Contract` optional; each 1-64 printable ASCII characters 0x20-0x7E, sent once) is passed to agent-service, which stores it with the ledger entry; without one the action counts as made by hand. An invalid or half label is a 400. */
+  /** Install a module from the cargo hold ("The module must be in your cargo."). The game documents no dock or shipyard rule for modules; its fee is per slot the module occupies (Shipyard.json:39). A work label (`X-Work-Kind` with `X-Work-Cycle`, `X-Work-Contract` optional, and the route of the work in `X-Work-From`, `X-Work-To` and `X-Work-Good`, each optional on its own; all 1-64 printable ASCII characters 0x20-0x7E, sent once) is passed to agent-service, which stores it with the ledger entry; without one the action counts as made by hand. An invalid or half label is a 400. */
   @Response<HandControlErrorBody>(409, "The ship is on autopilot: take manual control first.")
   @Response<HandControlErrorBody>(503, "The autopilot state could not be confirmed; the ship was not acted on.")
   @Post("{shipSymbol}/modules/install")
@@ -245,13 +257,16 @@ export class ShipsController extends Controller {
     @Header("X-Work-Kind") _workKind?: string,
     @Header("X-Work-Cycle") _workCycle?: string,
     @Header("X-Work-Contract") _workContract?: string,
+    @Header("X-Work-From") _workFrom?: string,
+    @Header("X-Work-To") _workTo?: string,
+    @Header("X-Work-Good") _workGood?: string,
   ): Promise<InstallModuleResponse> {
     const label = readLabel(req);
     await requireHandControl(req, shipSymbol);
     return spaceTradersAction("POST", shipPath(shipSymbol, "modules/install"), authorization, body, label);
   }
 
-  /** Remove an installed module ("The module will be placed in cargo."). The game documents no dock or shipyard rule for modules; its fee is per slot the module occupies (Shipyard.json:39). A work label (`X-Work-Kind` with `X-Work-Cycle`, `X-Work-Contract` optional; each 1-64 printable ASCII characters 0x20-0x7E, sent once) is passed to agent-service, which stores it with the ledger entry; without one the action counts as made by hand. An invalid or half label is a 400. */
+  /** Remove an installed module ("The module will be placed in cargo."). The game documents no dock or shipyard rule for modules; its fee is per slot the module occupies (Shipyard.json:39). A work label (`X-Work-Kind` with `X-Work-Cycle`, `X-Work-Contract` optional, and the route of the work in `X-Work-From`, `X-Work-To` and `X-Work-Good`, each optional on its own; all 1-64 printable ASCII characters 0x20-0x7E, sent once) is passed to agent-service, which stores it with the ledger entry; without one the action counts as made by hand. An invalid or half label is a 400. */
   @Response<HandControlErrorBody>(409, "The ship is on autopilot: take manual control first.")
   @Response<HandControlErrorBody>(503, "The autopilot state could not be confirmed; the ship was not acted on.")
   @Post("{shipSymbol}/modules/remove")
@@ -263,6 +278,9 @@ export class ShipsController extends Controller {
     @Header("X-Work-Kind") _workKind?: string,
     @Header("X-Work-Cycle") _workCycle?: string,
     @Header("X-Work-Contract") _workContract?: string,
+    @Header("X-Work-From") _workFrom?: string,
+    @Header("X-Work-To") _workTo?: string,
+    @Header("X-Work-Good") _workGood?: string,
   ): Promise<RemoveModuleResponse> {
     const label = readLabel(req);
     await requireHandControl(req, shipSymbol);
@@ -424,7 +442,7 @@ export class ShipsController extends Controller {
     return spaceTradersAction("POST", shipPath(shipSymbol, "scan/ships"), authorization);
   }
 
-  /** Chart the waypoint the ship is at. The answer also goes into the stored universe data. A work label (`X-Work-Kind` with `X-Work-Cycle`, `X-Work-Contract` optional; each 1-64 printable ASCII characters 0x20-0x7E, sent once) is passed to agent-service, which stores it with the ledger entry; without one the action counts as made by hand. An invalid or half label is a 400. */
+  /** Chart the waypoint the ship is at. The answer also goes into the stored universe data. A work label (`X-Work-Kind` with `X-Work-Cycle`, `X-Work-Contract` optional, and the route of the work in `X-Work-From`, `X-Work-To` and `X-Work-Good`, each optional on its own; all 1-64 printable ASCII characters 0x20-0x7E, sent once) is passed to agent-service, which stores it with the ledger entry; without one the action counts as made by hand. An invalid or half label is a 400. */
   @Response<HandControlErrorBody>(409, "The ship is on autopilot: take manual control first.")
   @Response<HandControlErrorBody>(503, "The autopilot state could not be confirmed; the ship was not acted on.")
   @Post("{shipSymbol}/chart")
@@ -435,13 +453,16 @@ export class ShipsController extends Controller {
     @Header("X-Work-Kind") _workKind?: string,
     @Header("X-Work-Cycle") _workCycle?: string,
     @Header("X-Work-Contract") _workContract?: string,
+    @Header("X-Work-From") _workFrom?: string,
+    @Header("X-Work-To") _workTo?: string,
+    @Header("X-Work-Good") _workGood?: string,
   ): Promise<ChartResponse> {
     const label = readLabel(req);
     await requireHandControl(req, shipSymbol);
     return spaceTradersObservedAction("chart", shipPath(shipSymbol, "chart"), authorization, label);
   }
 
-  /** Repair the ship at a shipyard; costs credits. The game decides; nothing is checked here. A work label (`X-Work-Kind` with `X-Work-Cycle`, `X-Work-Contract` optional; each 1-64 printable ASCII characters 0x20-0x7E, sent once) is passed to agent-service, which stores it with the ledger entry; without one the action counts as made by hand. An invalid or half label is a 400. */
+  /** Repair the ship at a shipyard; costs credits. The game decides; nothing is checked here. A work label (`X-Work-Kind` with `X-Work-Cycle`, `X-Work-Contract` optional, and the route of the work in `X-Work-From`, `X-Work-To` and `X-Work-Good`, each optional on its own; all 1-64 printable ASCII characters 0x20-0x7E, sent once) is passed to agent-service, which stores it with the ledger entry; without one the action counts as made by hand. An invalid or half label is a 400. */
   @Response<HandControlErrorBody>(409, "The ship is on autopilot: take manual control first.")
   @Response<HandControlErrorBody>(503, "The autopilot state could not be confirmed; the ship was not acted on.")
   @Post("{shipSymbol}/repair")
@@ -452,13 +473,16 @@ export class ShipsController extends Controller {
     @Header("X-Work-Kind") _workKind?: string,
     @Header("X-Work-Cycle") _workCycle?: string,
     @Header("X-Work-Contract") _workContract?: string,
+    @Header("X-Work-From") _workFrom?: string,
+    @Header("X-Work-To") _workTo?: string,
+    @Header("X-Work-Good") _workGood?: string,
   ): Promise<RepairResponse> {
     const label = readLabel(req);
     await requireHandControl(req, shipSymbol);
     return spaceTradersAction("POST", shipPath(shipSymbol, "repair"), authorization, undefined, label);
   }
 
-  /** Scrap the ship at a shipyard: it is gone for good and the game pays out its value. The game decides; nothing is checked here. A work label (`X-Work-Kind` with `X-Work-Cycle`, `X-Work-Contract` optional; each 1-64 printable ASCII characters 0x20-0x7E, sent once) is passed to agent-service, which stores it with the ledger entry; without one the action counts as made by hand. An invalid or half label is a 400. */
+  /** Scrap the ship at a shipyard: it is gone for good and the game pays out its value. The game decides; nothing is checked here. A work label (`X-Work-Kind` with `X-Work-Cycle`, `X-Work-Contract` optional, and the route of the work in `X-Work-From`, `X-Work-To` and `X-Work-Good`, each optional on its own; all 1-64 printable ASCII characters 0x20-0x7E, sent once) is passed to agent-service, which stores it with the ledger entry; without one the action counts as made by hand. An invalid or half label is a 400. */
   @Response<HandControlErrorBody>(409, "The ship is on autopilot: take manual control first.")
   @Response<HandControlErrorBody>(503, "The autopilot state could not be confirmed; the ship was not acted on.")
   @Post("{shipSymbol}/scrap")
@@ -469,6 +493,9 @@ export class ShipsController extends Controller {
     @Header("X-Work-Kind") _workKind?: string,
     @Header("X-Work-Cycle") _workCycle?: string,
     @Header("X-Work-Contract") _workContract?: string,
+    @Header("X-Work-From") _workFrom?: string,
+    @Header("X-Work-To") _workTo?: string,
+    @Header("X-Work-Good") _workGood?: string,
   ): Promise<ScrapResponse> {
     const label = readLabel(req);
     await requireHandControl(req, shipSymbol);
