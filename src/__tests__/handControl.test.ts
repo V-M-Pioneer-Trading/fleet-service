@@ -27,6 +27,7 @@ const GATED: { name: string; method: "post" | "patch"; path: string; body?: obje
   { name: "patch nav", method: "patch", path: "ships/SHIP-1/nav", body: { flightMode: "CRUISE" } },
   { name: "transfer", method: "post", path: "ships/SHIP-1/transfer", body: { tradeSymbol: "IRON", units: 1, shipSymbol: "SHIP-2" } },
   { name: "jettison", method: "post", path: "ships/SHIP-1/jettison", body: { symbol: "IRON_ORE", units: 2 } },
+  { name: "construction supply", method: "post", path: "ships/SHIP-1/construction/supply", status: 201, body: { waypointSymbol: "X1-AA11-I1", tradeSymbol: "FAB_MATS", units: 1 } },
   { name: "negotiate", method: "post", path: "ships/SHIP-1/negotiate/contract", status: 201 },
   { name: "siphon", method: "post", path: "ships/SHIP-1/siphon" },
   { name: "scan/systems", method: "post", path: "ships/SHIP-1/scan/systems" },

@@ -13,6 +13,12 @@ import { FORWARDED_HEADERS, UpstreamError } from "./errors";
 export const shipPath = (shipSymbol: string, action: string): string =>
   `/my/ships/${encodeURIComponent(shipSymbol)}/${action}`;
 
+/** The waypoint is well-formed (`SECTOR-SYSTEM-ID`), so its system is everything before the last dash. */
+export const constructionSupplyPath = (waypointSymbol: string): string => {
+  const system = waypointSymbol.slice(0, waypointSymbol.lastIndexOf("-"));
+  return `/systems/${encodeURIComponent(system)}/waypoints/${encodeURIComponent(waypointSymbol)}/construction/supply`;
+};
+
 export const contractPath = (contractId: string, action: string): string =>
   `/my/contracts/${encodeURIComponent(contractId)}/${action}`;
 
