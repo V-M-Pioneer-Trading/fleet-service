@@ -179,7 +179,7 @@ matching its configured pattern.
 
 ### Work label (meta#474)
 
-A caller may say what an action was for, in the headers `X-Work-Kind` and `X-Work-Cycle` (both or neither) and optionally `X-Work-Contract`, on the nine routes that move credits: `refuel`, `jump`, `repair`, `scrap`, `chart`, `mounts/install`, `mounts/remove`, `modules/install`, `modules/remove`. Each is 1 to 64 printable ASCII characters (0x20-0x7E), sent once; HTTP strips spaces at the ends. Anything else is a `400` before the autopilot gate and the game. The strings go unchanged to agent-service with the answer (`/copy/apply`), which stores them in its ledger; they never reach SpaceTraders. No label means the action was made by hand. Other routes ignore the headers. The CORS headers do not allow them, so a browser on another origin cannot send a label.
+A caller may say what an action was for, in the headers `X-Work-Kind` and `X-Work-Cycle` (both or neither) and optionally `X-Work-Contract`, and the route of that work in `X-Work-From`, `X-Work-To` and `X-Work-Good` (meta#492, each optional on its own, only with kind and cycle), on the nine routes that move credits: `refuel`, `jump`, `repair`, `scrap`, `chart`, `mounts/install`, `mounts/remove`, `modules/install`, `modules/remove`. Each is 1 to 64 printable ASCII characters (0x20-0x7E), sent once; HTTP strips spaces at the ends. Anything else is a `400` before the autopilot gate and the game. The strings go unchanged to agent-service with the answer (`/copy/apply`), which stores them in its ledger; they never reach SpaceTraders. No label means the action was made by hand. Other routes ignore the headers. The CORS headers do not allow them, so a browser on another origin cannot send a label.
 
 ### Autopilot gate (meta#191)
 
