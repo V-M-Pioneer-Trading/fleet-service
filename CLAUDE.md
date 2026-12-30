@@ -55,7 +55,7 @@ Each of these is a rule you can catch a violation of by reading a diff:
    st-gateway, so it can derive queue priority (auth-design.md decision 2), and
    agent-service's `deliveries` call and its `/copy` calls (the action forward and the
    cooldown and cargo reads, meta#297), so it can introspect the same token
-   (meta#80); and, for the answer of a scan or chart only, to navigation-service's
+   (meta#80); and, for the answer of a scan, chart or construction supply only, to navigation-service's
    `/universe/observations` (`spaceTradersObservedAction`, meta#344), which requires
    `fleet:control` on it. The package also sends the bare token to auth-service in a form
    body. Anywhere else, any other `Authorization`, or any `X-Priority`, is a bug.
@@ -72,7 +72,7 @@ Each of these is a rule you can catch a violation of by reading a diff:
    symbol steers the request at a different gateway route.
 4. **Every failure leaves the process with a signal.** Nothing swallows an error
    silently. The three deliberate exceptions are `recordDelivery`, the forward to
-   the stored copy (`forwardToCopy` in `src/copy.ts`), and the universe forward of a scan or chart (`forwardObservation`, same file): all three are best effort, log
+   the stored copy (`forwardToCopy` in `src/copy.ts`), and the universe forward of a scan, chart or construction supply (`forwardObservation`, same file): all three are best effort, log
    and continue on purpose (the forward logs at most once a minute, and also when
    a 2xx answer has no `data` to forward) — see the README.
 5. **Every outbound `fetch` carries `signal: AbortSignal.timeout(...)`.** Node's
@@ -124,7 +124,7 @@ this service reads from the game.
 
 **Work label (meta#474)** — the nine routes that move credits (`refuel`, `jump`, `repair`, `scrap`, `chart`, `mounts/*`, `modules/*`) read `X-Work-Kind`, `X-Work-Cycle`, optionally `X-Work-Contract`, and the route of the work in `X-Work-From`, `X-Work-To`, `X-Work-Good` (meta#492, each optional on its own) with `readLabel`, before the hand-control check, and send them unchanged as headers on `/copy/apply` only: never in its envelope, never to st-gateway or navigation-service. The rules (1-64 printable ASCII 0x20-0x7E, sent once, kind and cycle together, the others only with them, else 400) are agent-service's and must stay identical. Every other route ignores the headers. CORS does not allow them.
 
-**Universe forward (meta#344)** — only `scan/systems`, `scan/waypoints` and `chart` call `spaceTradersObservedAction`: the action as above (game call, copy forward), then `POST {NAVIGATION_SERVICE_URL}/universe/observations` with `{ kind, data, receivedAt }` and the caller's `Authorization`. Awaited, fixed 2 s deadline (`OBSERVATION_TIMEOUT_MS`), never retried, own once-a-minute log line, never changes the answer. Never inside `spaceTradersAction`: every other action sends navigation-service nothing. `GET .../repair` and `.../scrap` are game reads that answer 403 without `fleet:control` (`requireFleetControl`) before any game call; the GET tier alone would let any session spend the shared budget.
+**Universe forward (meta#344)** — only `scan/systems`, `scan/waypoints`, `chart` and `construction/supply` call `spaceTradersObservedAction` (kind `construction-supply`; its game call is `POST /systems/{s}/waypoints/{w}/construction/supply` with `{ shipSymbol, tradeSymbol, units }`, the ship from the path, the same object going to `/copy/apply`; a supply is never sent twice, and after a failed one nothing is forwarded): the action as above (game call, copy forward), then `POST {NAVIGATION_SERVICE_URL}/universe/observations` with `{ kind, data, receivedAt }` and the caller's `Authorization`. Awaited, fixed 2 s deadline (`OBSERVATION_TIMEOUT_MS`), never retried, own once-a-minute log line, never changes the answer. Never inside `spaceTradersAction`: every other action sends navigation-service nothing. `GET .../repair` and `.../scrap` are game reads that answer 403 without `fleet:control` (`requireFleetControl`) before any game call; the GET tier alone would let any session spend the shared budget.
 
 **Contract delivery** — SpaceTraders first, agent-service second (with the
 caller's `Authorization`), always in that order. The game call is the one that can fail meaningfully; recording a delivery

@@ -158,6 +158,7 @@ that session by the gateway itself; nothing a caller declares can change it.
 | `POST` | `/ships/{shipSymbol}/refuel` | `fleet:control` | optional `{ units?, fromCargo? }` |
 | `POST` | `/ships/{shipSymbol}/transfer` | `fleet:control` | `{ shipSymbol, tradeSymbol, units }` |
 | `POST` | `/ships/{shipSymbol}/jettison` | `fleet:control` | `{ symbol, units }` (`units` ≥ 1; the goods are lost) |
+| `POST` | `/ships/{shipSymbol}/construction/supply` | `fleet:control` | `{ waypointSymbol, tradeSymbol, units }` (`units` ≥ 1; the goods leave the hold for the site the ship is at; 201; also handed to navigation-service). After a 5xx or no answer the goods may have been taken: read hold and site again before another try |
 | `POST` | `/ships/{shipSymbol}/negotiate/contract` | `fleet:control` | — (answers 201 with the new contract) |
 | `POST` | `/ships/{shipSymbol}/siphon` | `fleet:control` | — (needs a siphon mount and a gas processor; the game decides) |
 | `POST` | `/ships/{shipSymbol}/refine` | `fleet:control` | `{ produce }` — `IRON`, `COPPER`, `SILVER`, `GOLD`, `ALUMINUM`, `PLATINUM`, `URANITE`, `MERITIUM` or `FUEL` |
@@ -185,7 +186,7 @@ A caller may say what an action was for, in the headers `X-Work-Kind` and `X-Wor
 
 A ship the autopilot drives refuses hand actions. Before ships `orbit`, `dock`,
 `navigate`, `jump`, `warp`, `extract`, `extract/survey`, `survey`, `refuel`, `PATCH nav`,
-`transfer` (source and target ship), `jettison`, `negotiate/contract`, `siphon`, `refine`, `scan/*`, `chart`, `repair`, `scrap` and contracts `deliver` (the ship in the
+`transfer` (source and target ship), `jettison`, `construction/supply`, `negotiate/contract`, `siphon`, `refine`, `scan/*`, `chart`, `repair`, `scrap` and contracts `deliver` (the ship in the
 body), an operator call asks automation-service
 `GET {AUTOMATION_SERVICE_URL}/autopilot/ships/{ship}/hand-control` (fixed 2 s
 timeout). automation-service owns the rule; this service only enforces it.
@@ -200,7 +201,7 @@ reads are not gated.
 
 ### Universe forward (meta#344)
 
-After a scan of systems or waypoints, or a chart, answers 2xx, this service also posts `{ kind, data, receivedAt }` to `{NAVIGATION_SERVICE_URL}/universe/observations` with the caller's `Authorization`, so the map gains from it. Best effort like the stored copy: awaited, fixed 2 s deadline, never retried, a failure logged at most once a minute and never changing the answer. No other action talks to navigation-service, and `scan/ships` has nothing to store.
+After a scan of systems or waypoints, a chart, or a construction supply answers 2xx, this service also posts `{ kind, data, receivedAt }` to `{NAVIGATION_SERVICE_URL}/universe/observations` with the caller's `Authorization`, so the map gains from it. Best effort like the stored copy: awaited, fixed 2 s deadline, never retried, a failure logged at most once a minute and never changing the answer. No other action talks to navigation-service, and `scan/ships` has nothing to store.
 
 ### Contract delivery
 

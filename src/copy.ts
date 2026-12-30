@@ -5,8 +5,8 @@
  * - `spaceTradersAction` sends one action upstream exactly as before, then tells
  *   the copy what the game answered, so no later read has to ask the game.
  * - `readCopyShip` answers cooldown and cargo from the copy.
- * - `spaceTradersObservedAction` is the action of a scan or a chart: after the copy, it also hands
- *   the answer to navigation-service for the universe data (meta#344).
+ * - `spaceTradersObservedAction` is the action of a scan, a chart or a construction supply: after the
+ *   copy, it also hands the answer to navigation-service for the universe data (meta#344, meta#520).
  */
 import { config } from "./config";
 import { spaceTradersRequest, upstreamRequest } from "./spacetraders/client";
@@ -107,11 +107,11 @@ export async function spaceTradersAction<T extends { data?: unknown }>(
   return result;
 }
 
-/** What navigation-service stores of a scan or chart answer (its `kind`). */
-export type ObservationKind = "scan-systems" | "scan-waypoints" | "chart";
+/** What navigation-service stores of a scan, chart or construction supply answer (its `kind`). */
+export type ObservationKind = "scan-systems" | "scan-waypoints" | "chart" | "construction-supply";
 
 /**
- * Tells navigation-service what a scan or chart answered, so the map gains from it. Same rules as
+ * Tells navigation-service what a scan, chart or construction supply answered, so the map gains from it. Same rules as
  * {@link forwardToCopy}: never retried, never throws, a failure only costs the map an update.
  * The caller's `Authorization` goes with it (navigation-service requires `fleet:control`).
  */
@@ -141,17 +141,18 @@ async function forwardObservation(
 }
 
 /**
- * A scan or chart: the action exactly as {@link spaceTradersAction} runs it, then the answer to
- * navigation-service. Only the three routes that produce universe data call this (meta#344);
+ * A scan, chart or construction supply: the action exactly as {@link spaceTradersAction} runs it, then the answer to
+ * navigation-service. Only the routes that produce universe data call this (meta#344, meta#520);
  * every other action never talks to navigation-service.
  */
 export async function spaceTradersObservedAction<T extends { data?: unknown }>(
   kind: ObservationKind,
   path: string,
   authorization: string | undefined,
-  label?: Record<string, string>
+  label?: Record<string, string>,
+  body?: unknown
 ): Promise<T> {
-  const result = await spaceTradersAction<T>("POST", path, authorization, undefined, label);
+  const result = await spaceTradersAction<T>("POST", path, authorization, body, label);
   const data = (result as T | undefined)?.data;
   if (data !== undefined) {
     await forwardObservation(kind, data, new Date().toISOString(), authorization);

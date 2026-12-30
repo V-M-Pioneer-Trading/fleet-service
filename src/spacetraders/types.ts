@@ -300,6 +300,25 @@ export interface JettisonResponse {
   data?: { [key: string]: unknown; cargo?: ShipCargo };
 }
 
+export interface ConstructionMaterial {
+  [key: string]: unknown;
+  tradeSymbol: string;
+  required: number;
+  fulfilled: number;
+}
+
+export interface ConstructionSite {
+  [key: string]: unknown;
+  symbol: string;
+  isComplete: boolean;
+  materials: ConstructionMaterial[];
+}
+
+export interface ConstructionSupplyResponse {
+  [key: string]: unknown;
+  data?: { [key: string]: unknown; construction?: ConstructionSite; cargo?: ShipCargo };
+}
+
 export interface NegotiateContractResponse {
   [key: string]: unknown;
   data?: { [key: string]: unknown; contract?: Contract };
@@ -449,6 +468,15 @@ export interface PatchNavRequestBody {
 
 export interface JettisonRequestBody {
   symbol: string;
+  /** @isInt @minimum 1 */
+  units: number;
+}
+
+export interface ConstructionSupplyRequestBody {
+  /** The waypoint of the site the ship is at. @pattern ^[A-Z0-9]+-[A-Z0-9]+-[A-Z0-9]+$ */
+  waypointSymbol: string;
+  /** @minLength 1 */
+  tradeSymbol: string;
   /** @isInt @minimum 1 */
   units: number;
 }

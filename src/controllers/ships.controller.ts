@@ -5,10 +5,12 @@ import { readLabel } from "../label";
 import { readCopyShip, spaceTradersAction, spaceTradersObservedAction } from "../copy";
 import { hasScope } from "@v-m-pioneer-trading/clerk-client";
 import { SCOPE_FLEET_CONTROL } from "../auth";
-import { shipPath, spaceTradersRequest } from "../spacetraders/client";
+import { constructionSupplyPath, shipPath, spaceTradersRequest } from "../spacetraders/client";
 import { UpstreamError } from "../spacetraders/errors";
 import {
   CargoResponse,
+  ConstructionSupplyRequestBody,
+  ConstructionSupplyResponse,
   CooldownResponse,
   DockShipResponse,
   HandControlErrorBody,
@@ -358,6 +360,24 @@ export class ShipsController extends Controller {
   ): Promise<JettisonResponse> {
     await requireHandControl(req, shipSymbol);
     return spaceTradersAction("POST", shipPath(shipSymbol, "jettison"), authorization, body);
+  }
+
+  /** Give units of a good in the ship's hold to the construction site it is at: one game call, and the game decides what it accepts. After a 5xx or no answer the goods may have been taken: read the hold and the site again before another press. */
+  @SuccessResponse(201, "Created")
+  @Response<HandControlErrorBody>(409, "The ship is on autopilot: take manual control first.")
+  @Response<HandControlErrorBody>(503, "The autopilot state could not be confirmed; the ship was not acted on.")
+  @Post("{shipSymbol}/construction/supply")
+  public async supplyConstruction(
+    @Path() shipSymbol: string,
+    @Request() req: ExpressRequest,
+    @Header("Authorization") authorization: string,
+    @Body() body: ConstructionSupplyRequestBody,
+  ): Promise<ConstructionSupplyResponse> {
+    await requireHandControl(req, shipSymbol);
+    const gameBody = { shipSymbol, tradeSymbol: body.tradeSymbol, units: body.units };
+    const answer = await spaceTradersObservedAction<ConstructionSupplyResponse>("construction-supply", constructionSupplyPath(body.waypointSymbol), authorization, undefined, gameBody);
+    this.setStatus(201);
+    return answer;
   }
 
   /** Negotiate a new contract with the faction at the ship's waypoint. The game decides whether it may; nothing is checked here. */
