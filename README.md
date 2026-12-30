@@ -10,7 +10,7 @@ One credential travels on every request:
 
 | Header | What it is | Who checks it |
 |---|---|---|
-| `Authorization: Bearer <jwt>` | Clerk session — a human operator, or automation-service's machine identity | auth-service, the only verifier (auth-design.md decision 21), which this service asks per request; then forwarded verbatim to st-gateway (queue priority), to agent-service (the `/copy` calls: the forward of every action's answer, and the cooldown and cargo reads; the delivery record) and, for a scan or chart answer only, to navigation-service (the universe forward) |
+| `Authorization: Bearer <jwt>` | Clerk session — a human operator, or automation-service's machine identity | auth-service, the only verifier (auth-design.md decision 21), which this service asks per request; then forwarded verbatim to st-gateway (queue priority), to agent-service (the `/copy` calls: the forward of every action's answer, and the cooldown and cargo reads; the delivery record) and, for a scan, chart or construction supply answer only, to navigation-service (the universe forward) |
 
 No SpaceTraders token passes through here. st-gateway holds the only copy and
 injects it on every upstream call (auth-design.md decision 5), so a stolen
@@ -132,7 +132,7 @@ value it was started with, and `docker compose up --build`.
 | `PORT` | `3001` | HTTP port. Must be a positive integer; the process refuses to start otherwise |
 | `ST_GATEWAY_URL` | `http://localhost:3002` | st-gateway base URL; every SpaceTraders call goes to its `/proxy` path |
 | `AGENT_SERVICE_URL` | `http://localhost:8080/api/agent/v1` | agent-service base URL, used to record contract deliveries, to forward every action's answer to the stored copy, and to read cooldown and cargo from it (meta#297) |
-| `NAVIGATION_SERVICE_URL` | `http://localhost:8080/api/navigation/v1` | navigation-service base URL, used only to hand it the answer of a scan or chart (meta#344). Production runs both services on one host, so the default holds there |
+| `NAVIGATION_SERVICE_URL` | `http://localhost:8080/api/navigation/v1` | navigation-service base URL, used only to hand it the answer of a scan, chart or construction supply (meta#344, meta#520). Production runs both services on one host, so the default holds there |
 | `CORS_ALLOWED_ORIGIN` | `http://localhost:3000` | Frontend origin allowed to call this service |
 | `UPSTREAM_TIMEOUT_MS` | `30000` | Deadline for every outbound call. Must be a positive integer |
 | `AUTOMATION_SERVICE_URL` | `http://localhost:3003/api/automation/v1` | automation-service base URL, asked before a hand action on a ship (see "Autopilot gate"). Logged at startup |
