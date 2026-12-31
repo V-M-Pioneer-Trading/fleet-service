@@ -47,4 +47,10 @@ describe("config", () => {
     process.env.UPSTREAM_TIMEOUT_MS = "nope";
     expect(loadConfig).toThrow(/UPSTREAM_TIMEOUT_MS must be a positive integer/);
   });
+
+  // meta#413: `/v1//autopilot` is a 404 from a live service, and a 404 opens the hand-control gate.
+  it("trims trailing slashes of AUTOMATION_SERVICE_URL", () => {
+    process.env.AUTOMATION_SERVICE_URL = "http://automation-service:3003/api/automation/v1//";
+    expect(loadConfig().automationServiceUrl).toBe("http://automation-service:3003/api/automation/v1");
+  });
 });

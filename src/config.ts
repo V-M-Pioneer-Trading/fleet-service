@@ -27,7 +27,7 @@ export const config = {
   navigationServiceUrl: process.env.NAVIGATION_SERVICE_URL ?? "http://localhost:8080/api/navigation/v1",
   // Asked for a verdict before a hand action on a ship (meta#191). The default
   // is production's host networking (automation-service on port 3003).
-  automationServiceUrl: process.env.AUTOMATION_SERVICE_URL ?? "http://localhost:3003/api/automation/v1",
+  automationServiceUrl: (process.env.AUTOMATION_SERVICE_URL ?? "http://localhost:3003/api/automation/v1").replace(/\/+$/, ""),
   corsAllowedOrigin: process.env.CORS_ALLOWED_ORIGIN ?? "http://localhost:3000",
   // Deadline for every outbound call (st-gateway and agent-service). Without
   // one, a hung upstream holds the caller's request open indefinitely: node's
