@@ -196,8 +196,10 @@ reads are not gated.
 | Answer | Result |
 |---|---|
 | `allowed: false` | **409** `{ error: { code: "ship_on_autopilot", message } }` (the message is automation-service's reason); no st-gateway call, and a refused deliver records nothing |
-| connection refused, or 404 | allowed (automation-service sends no orders); a warning at most once a minute |
-| timeout, other network error, 5xx, unreadable body | **503** `{ error: { code: "autopilot_state_unavailable", message } }`; the ship was not acted on |
+| connection refused, name not found (`ENOTFOUND`: on a docker network a stopped or removed container has no name), or 404 | allowed (automation-service sends no orders); a warning at most once a minute |
+| timeout (resolving, connecting or answering), temporary resolver failure (`EAI_AGAIN`), other network error, 5xx, unreadable body | **503** `{ error: { code: "autopilot_state_unavailable", message } }`; the ship was not acted on |
+
+A wrong host name in `AUTOMATION_SERVICE_URL` does not resolve either, so it opens the gate; the warning is the only sign.
 
 ### Universe forward (meta#344)
 
