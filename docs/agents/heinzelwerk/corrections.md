@@ -10,3 +10,5 @@ Append-only history of in-place fixes to this repo's original docs; the docs the
 - 2026-12-31 README.md:200: was "timeout, other network error, 5xx, unreadable body" → now "timeout, temporary resolver failure, other network error, 5xx, unreadable body", see src/handControl.ts:62; why: a resolver that cannot answer is not "not running" (meta#413)
 - 2026-12-31 README.md:202: was "(no line)" → now "A wrong host name does not resolve either, so it opens the gate", see src/handControl.ts:62; why: a new limit of the rule (meta#413)
 - 2026-12-31 CLAUDE.md:91: was "refused connection or 404 allows, timeout/5xx/bad body is 503" → now "refused connection, name not found or 404 allows; timeout, temporary resolver failure, 5xx or bad body is 503", see src/handControl.ts:62; why: meta#413
+- 2026-12-31 README.md:183: was "on the nine routes that move credits" → now "nine credit routes and five cargo routes", see src/controllers/ships.controller.ts; why: meta#567
+- 2026-12-31 CLAUDE.md: was "readLabel on the routes that move credits" / "three `@Header` parameters" → now "routes that take a work label" / "seven `@Header` parameters", see src/label.ts; why: meta#567

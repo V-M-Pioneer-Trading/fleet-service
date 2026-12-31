@@ -1,6 +1,7 @@
 /**
  * @file The work label (meta#474): taken on the nine routes that move credits
- * and passed on to agent-service's `/copy/apply`, and nowhere else.
+ * and the five that move cargo (meta#567), passed on to agent-service's
+ * `/copy/apply`, and nowhere else.
  *
  * Real HTTP stubs for st-gateway, agent-service and navigation-service, so
  * every header that leaves this service is seen as it arrives.
@@ -13,7 +14,7 @@ import { createTestApp } from "../testSupport/createTestApp";
 import { startStub, type Stub } from "../testSupport/stubServers";
 
 const MOUNT = "/api/fleet/v1";
-const NAMES = ["x-work-kind", "x-work-cycle", "x-work-contract", "x-work-from", "x-work-to", "x-work-good"];
+const NAMES = ["x-work-kind", "x-work-cycle", "x-work-contract", "x-work-from", "x-work-to", "x-work-good", "x-work-role"];
 const FULL = {
   "X-Work-Kind": "contract ~!\"run\"",
   "X-Work-Cycle": "c".repeat(64),
@@ -21,9 +22,10 @@ const FULL = {
   "X-Work-From": "X1-A1-B2 %~",
   "X-Work-To": "t".repeat(64),
   "X-Work-Good": "IRON_ORE",
+  "X-Work-Role": "extracts",
 };
 
-const MOVES: [string, object?][] = [
+const LABELLED: [string, object?][] = [
   ["refuel", { units: 5 }],
   ["jump", { waypointSymbol: "X1-B2-I1" }],
   ["repair"],
@@ -33,6 +35,11 @@ const MOVES: [string, object?][] = [
   ["mounts/remove", { symbol: "MOUNT_A" }],
   ["modules/install", { symbol: "MODULE_A" }],
   ["modules/remove", { symbol: "MODULE_A" }],
+  ["extract", {}],
+  ["extract/survey", { signature: "S-1", symbol: "X1-B2-A1", deposits: [{ symbol: "IRON_ORE" }], expiration: "2027-01-01T00:00:00.000Z", size: "SMALL" }],
+  ["siphon"],
+  ["transfer", { tradeSymbol: "IRON_ORE", units: 3, shipSymbol: "SHIP-2" }],
+  ["refine", { produce: "IRON" }],
 ];
 
 describe("work label", () => {
@@ -78,7 +85,7 @@ describe("work label", () => {
   const expected = (headers: Record<string, string>) =>
     Object.fromEntries(Object.entries(headers).map(([name, value]) => [name.toLowerCase(), value]));
 
-  describe.each(MOVES)("%s", (action, body) => {
+  describe.each(LABELLED)("%s", (action, body) => {
     it("passes the label byte for byte to /copy/apply and nowhere else", async () => {
       const res = await act(action, body, FULL);
 
@@ -118,6 +125,12 @@ describe("work label", () => {
     expect(labelOf(agent.calls[0].headers)).toEqual(expected(label));
   });
 
+  it.each(["extracts", "hauls", "guards"])("passes the role %s on as sent", async (role) => {
+    const label = { "X-Work-Kind": "k", "X-Work-Cycle": "c", "X-Work-Role": role };
+    expect((await act("extract", undefined, label)).status).toBe(200);
+    expect(labelOf(agent.calls[0].headers)).toEqual(expected(label));
+  });
+
   const together = "X-Work-Kind and X-Work-Cycle go together, and the other X-Work headers only with them";
   const chars = (name: string) => `${name} must be 1 to 64 printable ASCII characters`;
   const ok = { "X-Work-Kind": "k", "X-Work-Cycle": "c" };
@@ -137,6 +150,12 @@ describe("work label", () => {
     ["a to of 65", { ...ok, "X-Work-To": "t".repeat(65) }, chars("X-Work-To")],
     ["a non-ASCII good", { ...ok, "X-Work-Good": "f\u00fcr" }, chars("X-Work-Good")],
     ["a repeated from", { ...ok, "X-Work-From": ["a", "b"] }, "X-Work-From must be sent once"],
+    ["a role alone", { "X-Work-Role": "hauls" }, together],
+    ["a role with kind only", { "X-Work-Kind": "k", "X-Work-Role": "hauls" }, together],
+    ["a role with cycle only", { "X-Work-Cycle": "c", "X-Work-Role": "hauls" }, together],
+    ["an empty role", { ...ok, "X-Work-Role": "" }, chars("X-Work-Role")],
+    ["a role of 65", { ...ok, "X-Work-Role": "r".repeat(65) }, chars("X-Work-Role")],
+    ["a repeated role", { ...ok, "X-Work-Role": ["extracts", "hauls"] }, "X-Work-Role must be sent once"],
   ])("refuses %s", async (_name, headers, message) => {
     const res = await act("refuel", { units: 5 }, headers);
 
@@ -146,7 +165,7 @@ describe("work label", () => {
     expect([...gateway.calls, ...agent.calls]).toHaveLength(0);
   });
 
-  it("ignores the headers on a route that moves no credits", async () => {
+  it("ignores the headers on a route that does not read them", async () => {
     const res = await act("orbit", undefined, { "X-Work-Kind": "" });
 
     expect(res.status).toBe(200);
