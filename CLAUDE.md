@@ -88,7 +88,7 @@ Each of these is a rule you can catch a violation of by reading a diff:
    stay in step with what the router accepts, or a browser refuses a preflight
    for a method the server would have served.
 
-9. **Every route that acts on one ship calls `requireHandControl(req, ship)` first**, after tsoa validation and before any st-gateway call (meta#191); a transfer asks for both ships. The one check ahead of it is `readLabel` on the routes that move credits: a bad work label is a 400 before the gate is asked. The refusal makes no SpaceTraders request. The failure split is fixed: refused connection, name not found (ENOTFOUND) or 404 allows; timeout, temporary resolver failure (EAI_AGAIN), 5xx or bad body is 503. meta#196's fit parts must call it.
+9. **Every route that acts on one ship calls `requireHandControl(req, ship)` first**, after tsoa validation and before any st-gateway call (meta#191); a transfer asks for both ships. The one check ahead of it is `readLabel` on the routes that take a work label: a bad work label is a 400 before the gate is asked. The refusal makes no SpaceTraders request. The failure split is fixed: refused connection, name not found (ENOTFOUND) or 404 allows; timeout, temporary resolver failure (EAI_AGAIN), 5xx or bad body is 503. meta#196's fit parts must call it.
 
 ## Critical sequences
 
@@ -122,7 +122,7 @@ caller's answer. `GET /ships/{s}/cooldown` and `/cargo` read
 503 (with `Retry-After`), 404 and 401 are relayed like gateway errors. No route of
 this service reads from the game.
 
-**Work label (meta#474)** — the nine routes that move credits (`refuel`, `jump`, `repair`, `scrap`, `chart`, `mounts/*`, `modules/*`) read `X-Work-Kind`, `X-Work-Cycle`, optionally `X-Work-Contract`, and the route of the work in `X-Work-From`, `X-Work-To`, `X-Work-Good` (meta#492, each optional on its own) with `readLabel`, before the hand-control check, and send them unchanged as headers on `/copy/apply` only: never in its envelope, never to st-gateway or navigation-service. The rules (1-64 printable ASCII 0x20-0x7E, sent once, kind and cycle together, the others only with them, else 400) are agent-service's and must stay identical. Every other route ignores the headers. CORS does not allow them.
+**Work label (meta#474)** — the nine routes that move credits (`refuel`, `jump`, `repair`, `scrap`, `chart`, `mounts/*`, `modules/*`) and the five that move cargo (`extract`, `extract/survey`, `siphon`, `transfer`, `refine`; meta#567) read `X-Work-Kind`, `X-Work-Cycle`, optionally `X-Work-Contract`, the route of the work in `X-Work-From`, `X-Work-To`, `X-Work-Good` (meta#492) and the role in it in `X-Work-Role` (meta#567: `extracts` or `hauls`, passed on unchecked like the kind), each optional on its own, with `readLabel`, before the hand-control check, and send them unchanged as headers on `/copy/apply` only: never in its envelope, never to st-gateway or navigation-service. The rules (1-64 printable ASCII 0x20-0x7E, sent once, kind and cycle together, the others only with them, else 400) are agent-service's and must stay identical; agent-service does not read `X-Work-Role` yet and ignores it. Every other route ignores the headers. CORS does not allow them.
 
 **Universe forward (meta#344)** — only `scan/systems`, `scan/waypoints`, `chart` and `construction/supply` call `spaceTradersObservedAction` (kind `construction-supply`; its game call is `POST /systems/{s}/waypoints/{w}/construction/supply` with `{ shipSymbol, tradeSymbol, units }`, the ship from the path, the same object going to `/copy/apply`; a supply is never sent twice, and after a failed one nothing is forwarded): the action as above (game call, copy forward), then `POST {NAVIGATION_SERVICE_URL}/universe/observations` with `{ kind, data, receivedAt }` and the caller's `Authorization`. Awaited, fixed 2 s deadline (`OBSERVATION_TIMEOUT_MS`), never retried, own once-a-minute log line, never changes the answer. Never inside `spaceTradersAction`: every other action sends navigation-service nothing. `GET .../repair` and `.../scrap` are game reads that answer 403 without `fleet:control` (`requireFleetControl`) before any game call; the GET tier alone would let any session spend the shared budget.
 
@@ -153,7 +153,7 @@ Things outside this repo depend on. Changing any of them is a coordinated change
 | `fleet:control` scope string | Clerk JWT templates | Defined once in `src/auth.ts` as `SCOPE_FLEET_CONTROL` |
 | `{ error: { message } }` body (optional `code` on the gate's refusals) | command-interface error rendering | Uniform since the error-contract change; 400s add `error.fields` |
 | `POST {AGENT_SERVICE_URL}/contracts/{id}/deliveries` with `{ shipSymbol, tradeSymbol, units }` and the caller's `Authorization` | agent-service | Outbound contract this service must keep sending; agent-service requires `fleet:control` on it from meta#80 step 6 |
-| `X-Work-Kind`, `X-Work-Cycle`, `X-Work-Contract`, `X-Work-From`, `X-Work-To`, `X-Work-Good` | automation-service (sends them, meta#476), agent-service (receives them on `/copy/apply`) | Same rules and 400 as agent-service |
+| `X-Work-Kind`, `X-Work-Cycle`, `X-Work-Contract`, `X-Work-From`, `X-Work-To`, `X-Work-Good`, `X-Work-Role` | automation-service (sends them, meta#476; the role not yet, meta#567), agent-service (receives them on `/copy/apply`; reads the role from a later change) | Same rules and 400 as agent-service |
 | `GET {AUTOMATION_SERVICE_URL}/autopilot/ships/{ship}/hand-control` → `{ allowed, reason }` | automation-service | Outbound; the gate's only source (meta#191). Default URL matches production host networking, so no infra env |
 | `409 ship_on_autopilot` / `503 autopilot_state_unavailable` on gated routes | command-interface | `{ error: { code, message } }`; the first carries automation-service's reason |
 | `AUTH_INTROSPECTION_URL` / `AUTH_INTROSPECTION_SECRET` | infrastructure `fleet-service/main.tf` | Apply the stack before deploying an image that needs them |
@@ -218,7 +218,7 @@ Things outside this repo depend on. Changing any of them is a coordinated change
 
 ## Extending
 
-- **New ship action that moves credits**: also call `readLabel(req)` before `requireHandControl`, declare the three `@Header` parameters and pass the label to `spaceTradersAction`.
+- **New ship action that moves credits or cargo of a route**: also call `readLabel(req)` before `requireHandControl`, declare the seven `@Header` parameters and pass the label to `spaceTradersAction`.
 - **New ship action**: add a method to `ShipsController`, one line calling
   `spaceTradersRequest("POST", shipPath(shipSymbol, "<action>"), ...)`. Do not
   build the path inline. Rebuild so tsoa regenerates routes and the spec, then
