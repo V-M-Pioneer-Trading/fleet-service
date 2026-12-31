@@ -6,10 +6,13 @@
  * happens before any st-gateway call, so it costs no SpaceTraders request.
  *
  * Failure split, fixed (no tunables):
- * - connection refused (automation-service is not running, so it sends no
- *   orders) or 404 (older build, or no scheduler): allow, warn at most once a minute;
- * - timeout, any other network error, 5xx, an unreadable body: the service may
- *   be running live, so 503 and the ship is not acted on.
+ * - connection refused or name not found (ENOTFOUND: on a docker network a
+ *   stopped or removed container has no name; meta#413), so automation-service
+ *   is not running and sends no orders, or 404 (older build, or no scheduler):
+ *   allow, warn at most once a minute;
+ * - timeout (resolving, connecting or answering), a temporary resolver failure
+ *   (EAI_AGAIN), any other network error, 5xx, an unreadable body: the service
+ *   may be running live, so 503 and the ship is not acted on.
  */
 
 import type { Request } from "express";
@@ -22,7 +25,7 @@ const WARN_EVERY_MS = 60_000;
 
 export type Verdict =
   | { kind: "verdict"; allowed: boolean; reason: string }
-  /** automation-service is not there (refused connection, or no such route): it sends no orders. */
+  /** automation-service is not there (refused connection, name not found, or no such route): it sends no orders. */
   | { kind: "absent" }
   /** The state cannot be confirmed, and the service may be running live. */
   | { kind: "unavailable" };
@@ -49,11 +52,14 @@ const warnAbsent = (why: string) => {
   console.warn(`hand-control gate open: automation-service ${why}; hand actions are not gated`);
 };
 
-const isRefused = (err: unknown): boolean => {
+const NOT_RUNNING: unknown[] = ["ECONNREFUSED", "ENOTFOUND"];
+
+const isNotRunning = (err: unknown): boolean => {
   const cause = (err as { cause?: { code?: unknown; errors?: { code?: unknown }[] } } | null)?.cause;
-  if (cause?.code === "ECONNREFUSED") return true;
+  // Several addresses: judge every one. The error's own `code` is only the first one's.
   const inner = cause?.errors;
-  return Array.isArray(inner) && inner.length > 0 && inner.every((e) => e.code === "ECONNREFUSED");
+  if (Array.isArray(inner)) return inner.length > 0 && inner.every((e) => NOT_RUNNING.includes(e.code));
+  return NOT_RUNNING.includes(cause?.code);
 };
 
 /** Production verdict source: one GET to automation-service's public hand-control read. */
@@ -63,7 +69,7 @@ export const fetchVerdict: VerdictSource = async (shipSymbol) => {
   try {
     res = await fetch(url, { signal: AbortSignal.timeout(VERDICT_TIMEOUT_MS) });
   } catch (err) {
-    if (isRefused(err)) return { kind: "absent" };
+    if (isNotRunning(err)) return { kind: "absent" };
     return { kind: "unavailable" };
   }
   if (res.status === 404) return { kind: "absent" };

@@ -1,3 +1,4 @@
+import dns from "dns";
 import { createServer, type Server } from "http";
 import type { AddressInfo } from "net";
 import request from "supertest";
@@ -276,5 +277,92 @@ describe("fetchVerdict against a stub automation-service", () => {
     } finally {
       config.automationServiceUrl = saved;
     }
+  });
+});
+
+/**
+ * meta#413: only "this name does not exist" counts as not running. The real
+ * fetch runs; only the resolver's answer is faked, as docker's DNS gives it for
+ * a stopped container (ENOTFOUND) or a failing upstream (EAI_AGAIN).
+ */
+describe("automation-service's name at the resolver", () => {
+  const originalUrl = config.automationServiceUrl;
+  beforeEach(() => {
+    config.automationServiceUrl = "http://automation-service.invalid:3003/api/automation/v1";
+  });
+  afterEach(() => {
+    config.automationServiceUrl = originalUrl;
+    jest.restoreAllMocks();
+  });
+
+  const resolverFails = (code: string) =>
+    jest.spyOn(dns, "lookup").mockImplementation(((host: string, _options: unknown, done: (err: Error) => void) => {
+      process.nextTick(done, Object.assign(new Error(`getaddrinfo ${code} ${host}`), { code, syscall: "getaddrinfo" }));
+    }) as unknown as typeof dns.lookup);
+
+  it("a name that does not resolve is absent", async () => {
+    const lookup = resolverFails("ENOTFOUND");
+    expect(await fetchVerdict("S")).toEqual({ kind: "absent" });
+    expect(lookup).toHaveBeenCalled();
+  });
+
+  it("a temporary resolver failure is unavailable", async () => {
+    const lookup = resolverFails("EAI_AGAIN");
+    expect(await fetchVerdict("S")).toEqual({ kind: "unavailable" });
+    expect(lookup).toHaveBeenCalled();
+  });
+
+  it("a resolver that does not answer within 2 s is unavailable", async () => {
+    const lookup = jest.spyOn(dns, "lookup").mockImplementation((() => undefined));
+    expect(await fetchVerdict("S")).toEqual({ kind: "unavailable" });
+    expect(lookup).toHaveBeenCalled();
+  }, 10_000);
+
+  /** Node's AggregateError for a name with several addresses: its own `code` is the first address's. */
+  const failsPerAddress = (codes: string[]) =>
+    jest.spyOn(global, "fetch").mockRejectedValue(
+      new TypeError("fetch failed", { cause: { code: codes[0], errors: codes.map((code) => ({ code })) } })
+    );
+
+  it.each([
+    ["ECONNREFUSED", "ETIMEDOUT"],
+    ["ETIMEDOUT", "ECONNREFUSED"],
+  ])("addresses failing with %s then %s are unavailable", async (first, second) => {
+    failsPerAddress([first, second]);
+    expect(await fetchVerdict("S")).toEqual({ kind: "unavailable" });
+  });
+
+  it.each([
+    ["ECONNREFUSED", "ECONNREFUSED"],
+    ["ECONNREFUSED", "ENOTFOUND"],
+  ])("addresses failing with %s then %s are absent", async (first, second) => {
+    failsPerAddress([first, second]);
+    expect(await fetchVerdict("S")).toEqual({ kind: "absent" });
+  });
+
+  it.each(["UND_ERR_CONNECT_TIMEOUT", "ETIMEDOUT", "ECONNRESET", "ENETUNREACH"])(
+    "a connection that fails with %s is unavailable",
+    async (code) => {
+      jest.spyOn(global, "fetch").mockRejectedValue(new TypeError("fetch failed", { cause: { code } }));
+      expect(await fetchVerdict("S")).toEqual({ kind: "unavailable" });
+    }
+  );
+
+  it("an operator's hand action runs when the name does not resolve", async () => {
+    jest.spyOn(console, "warn").mockImplementation(() => undefined);
+    const gateway: string[] = [];
+    const realFetch = global.fetch;
+    jest.spyOn(global, "fetch").mockImplementation((input, init) => {
+      const url = input as string;
+      if (url.includes("/hand-control")) return realFetch(input, init);
+      gateway.push(url);
+      return Promise.resolve(new Response(JSON.stringify(ok)));
+    });
+    resolverFails("ENOTFOUND");
+    const res = await request(createTestApp(fetchVerdict))
+      .post(`${MOUNT}/ships/SHIP-1/orbit`)
+      .set("Authorization", bearer());
+    expect(res.status).toBe(200);
+    expect(gateway.filter((u) => u.includes("/proxy/"))).toHaveLength(1);
   });
 });

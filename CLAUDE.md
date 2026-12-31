@@ -88,7 +88,7 @@ Each of these is a rule you can catch a violation of by reading a diff:
    stay in step with what the router accepts, or a browser refuses a preflight
    for a method the server would have served.
 
-9. **Every route that acts on one ship calls `requireHandControl(req, ship)` first**, after tsoa validation and before any st-gateway call (meta#191); a transfer asks for both ships. The one check ahead of it is `readLabel` on the routes that move credits: a bad work label is a 400 before the gate is asked. The refusal makes no SpaceTraders request. The failure split is fixed: refused connection or 404 allows, timeout/5xx/bad body is 503. meta#196's fit parts must call it.
+9. **Every route that acts on one ship calls `requireHandControl(req, ship)` first**, after tsoa validation and before any st-gateway call (meta#191); a transfer asks for both ships. The one check ahead of it is `readLabel` on the routes that move credits: a bad work label is a 400 before the gate is asked. The refusal makes no SpaceTraders request. The failure split is fixed: refused connection, name not found (ENOTFOUND) or 404 allows; timeout, temporary resolver failure (EAI_AGAIN), 5xx or bad body is 503. meta#196's fit parts must call it.
 
 ## Critical sequences
 
